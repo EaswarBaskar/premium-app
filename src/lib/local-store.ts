@@ -10,6 +10,7 @@ export type LocalRsvp = {
   response: string;
   message: string;
   event_name?: string | null;
+  checked_in?: boolean;
   created_at: string;
 };
 
@@ -110,6 +111,26 @@ export const localStore = {
   getRsvps(): LocalRsvp[] {
     const db = loadDb();
     return db.rsvps;
+  },
+
+  updateRsvpCheckIn(id: string, checkedIn: boolean): boolean {
+    const db = loadDb();
+    const target = db.rsvps.find((r) => r.id === id);
+    if (!target) return false;
+    target.checked_in = checkedIn;
+    saveDb(db);
+    return true;
+  },
+
+  deleteRsvp(id: string): boolean {
+    const db = loadDb();
+    const before = db.rsvps.length;
+    db.rsvps = db.rsvps.filter((r) => r.id !== id);
+    if (db.rsvps.length !== before) {
+      saveDb(db);
+      return true;
+    }
+    return false;
   },
 
   getAllInvitations(): ExtendedInvitationRecord[] {

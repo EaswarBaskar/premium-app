@@ -50,6 +50,7 @@ type RsvpRow = {
   response: string;
   event_name?: string | null;
   message: string;
+  checked_in?: boolean;
   created_at: string;
   invitations?: { slug: string; first_name: string; second_name: string | null } | null;
 };
@@ -69,7 +70,8 @@ export default function Dashboard() {
   const [showEventForm, setShowEventForm] = useState(false);
   const [showBroadcast, setShowBroadcast] = useState(false);
   const [templateTone, setTemplateTone] = useState<"formal" | "warmth" | "reminder">("warmth");
-  const [broadcastAudience, setBroadcastAudience] = useState<"pending" | "all">("pending");
+  const [broadcastAudience, setBroadcastAudience] = useState<"pending" | "all" | "selected">("pending");
+  const [selectedForBroadcast, setSelectedForBroadcast] = useState<Guest[]>([]);
   const [quickName, setQuickName] = useState("");
   const [quickPhone, setQuickPhone] = useState("");
   const [queueIndex, setQueueIndex] = useState(0);
@@ -176,7 +178,7 @@ export default function Dashboard() {
                 group: "RSVP response",
                 event: rsvp.event_name || "All events",
                 phone: `rsvp:${rsvp.id}`,
-                checkedIn: false,
+                checkedIn: Boolean(rsvp.checked_in),
               }));
             return additions.length ? [...current, ...additions] : current;
           });
@@ -247,7 +249,13 @@ export default function Dashboard() {
     return `Namaste ${guest.name}! 🙏\n\nOur celebration of ${title} would truly be incomplete without you and your family!\n\nView your invitation and let us know if you can join us:\n${link}\n\nWith love & best wishes!`;
   }
 
-  const activeList = broadcastAudience === "all" ? guests : guests.filter((g) => g.status === "Pending");
+  const rawActiveList =
+    broadcastAudience === "selected"
+      ? selectedForBroadcast
+      : broadcastAudience === "all"
+      ? guests
+      : guests.filter((g) => g.status === "Pending");
+  const activeList = rawActiveList.filter((g) => !g.phone.startsWith("rsvp:"));
 
   function addQuickGuest(e: FormEvent) {
     e.preventDefault();
@@ -346,27 +354,62 @@ function formatWaNumber(phone: string) {
     setPendingRemoval(guest);
   }
 
-  function confirmRemoveGuest() {
+  async function confirmRemoveGuest() {
     if (pendingRemoval) {
-      setGuests((current) => current.filter((item) => item !== pendingRemoval));
+      const target = pendingRemoval;
+      setGuests((current) => current.filter((item) => item !== target));
+      if (target.phone.startsWith("rsvp:")) {
+        const rsvpId = target.phone.slice(5);
+        try {
+          await fetch(`/api/rsvps?id=${encodeURIComponent(rsvpId)}`, { method: "DELETE" });
+        } catch {}
+      }
     }
     setPendingRemoval(null);
   }
 
-  function toggleCheckIn(guest: Guest) {
-    setGuests((current) => current.map((item) => item === guest ? { ...item, checkedIn: !item.checkedIn } : item));
+  async function toggleCheckIn(guest: Guest) {
+    const nextCheckedIn = !guest.checkedIn;
+    setGuests((current) => current.map((item) => item === guest ? { ...item, checkedIn: nextCheckedIn } : item));
     if (drawerGuest && drawerGuest.phone === guest.phone) {
-      setDrawerGuest((prev) => prev ? { ...prev, checkedIn: !prev.checkedIn } : null);
+      setDrawerGuest((prev) => prev ? { ...prev, checkedIn: nextCheckedIn } : null);
+    }
+    if (guest.phone.startsWith("rsvp:")) {
+      const rsvpId = guest.phone.slice(5);
+      try {
+        await fetch("/api/rsvps", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: rsvpId, checkedIn: nextCheckedIn }),
+        });
+      } catch {}
     }
   }
 
-  function handleBulkCheckIn(selected: Guest[]) {
+  async function handleBulkCheckIn(selected: Guest[]) {
     const phones = new Set(selected.map((g) => g.phone));
     setGuests((current) => current.map((item) => phones.has(item.phone) ? { ...item, checkedIn: true } : item));
+    const rsvpIds = selected.filter((g) => g.phone.startsWith("rsvp:")).map((g) => g.phone.slice(5));
+    await Promise.all(
+      rsvpIds.map((id) =>
+        fetch("/api/rsvps", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, checkedIn: true }),
+        }).catch(() => {})
+      )
+    );
     setFeedback(`Marked ${selected.length} guests as checked in!`);
   }
 
-  function handleBulkWhatsApp() {
+  function handleBulkWhatsApp(selected?: Guest[]) {
+    if (selected && selected.length > 0) {
+      setSelectedForBroadcast(selected);
+      setBroadcastAudience("selected");
+    } else {
+      setBroadcastAudience("pending");
+    }
+    setServerResult(null);
     setShowBroadcast(true);
     setQueueIndex(0);
   }
@@ -391,12 +434,37 @@ function formatWaNumber(phone: string) {
     URL.revokeObjectURL(link.href);
   }
 
-  function addEvent(event: FormEvent) {
+  async function addEvent(event: FormEvent) {
     event.preventDefault();
-    if (!newEvent.name.trim() || !newEvent.details.trim()) return;
-    setEvents((current) => [...current, { day: String(current.length + 1), name: newEvent.name.trim(), details: newEvent.details.trim() }]);
+    if (!newEvent.name.trim() || !newEvent.details.trim() || !invitation) return;
+    const trimmedName = newEvent.name.trim();
+    const trimmedDetails = newEvent.details.trim();
+    const nextEvents = [...events, { day: String(events.length + 1), name: trimmedName, details: trimmedDetails }];
+    setEvents(nextEvents);
     setNewEvent({ name: "", details: "" });
     setShowEventForm(false);
+
+    const existingApiEvents = invitation.events || [];
+    const updatedApiEvents = [
+      ...existingApiEvents,
+      {
+        name: trimmedName,
+        date: invitation.date,
+        time: invitation.time || "19:00",
+        venue: trimmedDetails,
+      },
+    ];
+    try {
+      const res = await fetch(`/api/invitations/${encodeURIComponent(invitation.slug)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ events: updatedApiEvents }),
+      });
+      if (res.ok) {
+        setInvitation((prev) => (prev ? { ...prev, events: updatedApiEvents } : null));
+        setFeedback(`Added "${trimmedName}" to schedule!`);
+      }
+    } catch {}
   }
 
   async function importContacts(event: ChangeEvent<HTMLInputElement>) {
@@ -830,19 +898,28 @@ function formatWaNumber(phone: string) {
               <div className={styles.toneSection}>
                 <small>TARGET AUDIENCE</small>
                 <div className={styles.tonePills}>
+                  {selectedForBroadcast.length > 0 && (
+                    <button
+                      type="button"
+                      className={broadcastAudience === "selected" ? styles.toneActive : styles.toneBtn}
+                      onClick={() => { setBroadcastAudience("selected"); setQueueIndex(0); }}
+                    >
+                      ✓ Selected ({selectedForBroadcast.filter((g) => !g.phone.startsWith("rsvp:")).length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={broadcastAudience === "pending" ? styles.toneActive : styles.toneBtn}
                     onClick={() => { setBroadcastAudience("pending"); setQueueIndex(0); }}
                   >
-                    ⏳ Pending Guests Only ({guests.filter((g) => g.status === "Pending").length})
+                    ⏳ Pending Guests Only ({guests.filter((g) => g.status === "Pending" && !g.phone.startsWith("rsvp:")).length})
                   </button>
                   <button
                     type="button"
                     className={broadcastAudience === "all" ? styles.toneActive : styles.toneBtn}
                     onClick={() => { setBroadcastAudience("all"); setQueueIndex(0); }}
                   >
-                    👥 All Guests ({guests.length})
+                    👥 All Reachable ({guests.filter((g) => !g.phone.startsWith("rsvp:")).length})
                   </button>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { extractSubdomainSlug, isPlatformHost, normalizeHostname } from "@/lib/domains";
 
 function redirectWithNext(request: NextRequest) {
   const loginUrl = new URL("/login", request.url);
@@ -56,6 +57,52 @@ function applySecurityHeaders(res: NextResponse): NextResponse {
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   let response = NextResponse.next({ request });
+
+  // 0. Subdomain & Custom Domain Routing for Invitations (e.g. aarav-meera.traxva.com or aaravandmeera.com)
+  if (
+    !pathname.startsWith("/api/") &&
+    !pathname.startsWith("/_next/") &&
+    !pathname.startsWith("/invite/") &&
+    !pathname.startsWith("/dashboard") &&
+    !pathname.startsWith("/admin") &&
+    !pathname.startsWith("/login") &&
+    !pathname.startsWith("/auth")
+  ) {
+    const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const host = normalizeHostname(rawHost);
+
+    // 0a. Branded subdomain: <slug>.<rootDomain> or <slug>.localhost
+    const subdomainSlug = extractSubdomainSlug(host);
+    if (subdomainSlug) {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = `/invite/${subdomainSlug}${pathname === "/" ? "" : pathname}`;
+      const res = NextResponse.rewrite(rewriteUrl);
+      res.headers.set("x-invite-slug", subdomainSlug);
+      return applySecurityHeaders(res);
+    }
+
+    // 0b. Custom domain mapping for high-tier invitations
+    if (host && !isPlatformHost(host)) {
+      try {
+        const resolveUrl = new URL(`/api/domains/resolve?host=${encodeURIComponent(host)}`, request.nextUrl.origin);
+        const resolveRes = await fetch(resolveUrl.toString(), {
+          headers: { "x-internal-resolve": "1" },
+          next: { revalidate: 60 },
+        });
+        if (resolveRes.ok) {
+          const resolved = (await resolveRes.json()) as { slug?: string; whiteLabel?: boolean };
+          if (resolved.slug) {
+            const rewriteUrl = request.nextUrl.clone();
+            rewriteUrl.pathname = `/invite/${resolved.slug}${pathname === "/" ? "" : pathname}`;
+            const res = NextResponse.rewrite(rewriteUrl);
+            res.headers.set("x-custom-domain", host);
+            res.headers.set("x-white-label", resolved.whiteLabel ? "1" : "0");
+            return applySecurityHeaders(res);
+          }
+        }
+      } catch {}
+    }
+  }
 
   // 1. Cross-Origin Mutation Restriction (CSRF Protection for API routes)
   if (
@@ -140,8 +187,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/admin/:path*",
-    "/api/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|service-worker\\.js|audio/|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ico)$).*)",
   ],
 };

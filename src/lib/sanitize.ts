@@ -41,6 +41,22 @@ export function sanitizeUrl(rawUrl: unknown, fallback: string | null = null): st
   }
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+/**
+ * Sanitizes image URLs, allowing http(s), safe relative paths, and raster base64 data URLs
+ * produced by local/demo uploads (while strictly blocking SVG/HTML data URIs).
+ */
+export function sanitizeImageUrl(rawUrl: unknown, fallback: string | null = null): string | null {
+  if (typeof rawUrl !== "string") return fallback;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return fallback;
+  if (SAFE_DATA_IMAGE_RE.test(trimmed)) {
+    return trimmed;
+  }
+  return sanitizeUrl(trimmed, fallback);
+}
+
 /**
  * Validates a UPI ID format (e.g. name@okhdfcbank, user@upi).
  * Prevents command/parameter injection into upi://, gpay://, phonepe:// intents.

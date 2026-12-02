@@ -94,12 +94,14 @@ export default function AdminVisitorGlobe({
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
 
+  const isLivePlaces = Boolean(globalPlaces && Object.keys(globalPlaces).length > 0);
+
   // Normalize city list with coordinates and view counts
   const cityList: CityLocation[] = useMemo(() => {
-    const activeData = globalPlaces && Object.keys(globalPlaces).length > 0 ? globalPlaces : DEFAULT_GLOBAL_PLACES;
+    const activeData = isLivePlaces ? globalPlaces : DEFAULT_GLOBAL_PLACES;
     const result: CityLocation[] = [];
 
-    Object.entries(activeData).forEach(([rawCity, count], idx) => {
+    Object.entries(activeData).forEach(([rawCity, count]) => {
       const key = rawCity.toLowerCase().trim();
       const coord = CITY_COORDINATES[key] || {
         lat: 20.5937,
@@ -109,15 +111,6 @@ export default function AdminVisitorGlobe({
         code: "IN" as const,
       };
 
-      const timeAgo =
-        idx === 0
-          ? "12m ago"
-          : idx < 3
-          ? "Just now"
-          : idx < 6
-          ? `${idx * 15}m ago`
-          : `${Math.floor(idx / 2)}h ago`;
-
       result.push({
         id: key,
         name: coord.name,
@@ -126,12 +119,16 @@ export default function AdminVisitorGlobe({
         lat: coord.lat,
         lon: coord.lon,
         count,
-        lastActive: timeAgo,
+        lastActive: isLivePlaces ? "Tracked" : "Sample",
       });
     });
 
     return result.sort((a, b) => b.count - a.count);
-  }, [globalPlaces]);
+  }, [globalPlaces, isLivePlaces]);
+
+  const uniqueCountryCount = useMemo(() => {
+    return new Set(cityList.map((c) => c.country)).size;
+  }, [cityList]);
 
   const filteredCities = useMemo(() => {
     if (activeFilter === "india") return cityList.filter((c) => c.country === "India");
@@ -275,7 +272,7 @@ export default function AdminVisitorGlobe({
           <div className={styles.miniStatCard}>
             <small>Active Cities</small>
             <strong style={{ color: "#10b981" }}>{cityList.length}</strong>
-            <span>Across 8 countries</span>
+            <span>Across {uniqueCountryCount} {uniqueCountryCount === 1 ? "country" : "countries"}</span>
           </div>
         </div>
 

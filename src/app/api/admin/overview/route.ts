@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
+import { getEnvironmentHealth } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeSlug } from "@/lib/sanitize";
 
@@ -23,6 +24,7 @@ type RawAdminInvitation = {
   plan?: string;
   views?: number;
   viewsByPlace?: Record<string, number>;
+  views_by_place?: Record<string, number>;
   created_at?: string;
   expires_at?: string | null;
 };
@@ -105,11 +107,15 @@ export async function GET(request: Request) {
     }
 
     const t = inv.template || "Elegant Gold";
-    if (inv.viewsByPlace) {
-      Object.entries(inv.viewsByPlace).forEach(([place, count]) => {
-        globalPlaces[place] = (globalPlaces[place] || 0) + Number(count);
-      });
-    }
+    const resolvedPlaces =
+      inv.viewsByPlace && Object.keys(inv.viewsByPlace).length > 0
+        ? inv.viewsByPlace
+        : inv.views_by_place && typeof inv.views_by_place === "object"
+        ? inv.views_by_place
+        : {};
+    Object.entries(resolvedPlaces).forEach(([place, count]) => {
+      globalPlaces[place] = (globalPlaces[place] || 0) + Number(count);
+    });
     templateBreakdown[t] = (templateBreakdown[t] || 0) + 1;
 
     const p = (inv.plan || "starter").toLowerCase();
@@ -130,7 +136,7 @@ export async function GET(request: Request) {
       template: t,
       plan: p,
       views,
-      viewsByPlace: inv.viewsByPlace || {},
+      viewsByPlace: resolvedPlaces,
       createdAt: inv.created_at || new Date().toISOString(),
       expiresAt: inv.expires_at,
       isExpired,
@@ -165,6 +171,7 @@ export async function GET(request: Request) {
     databaseEngine: isLive ? "Supabase PostgreSQL (Live Production)" : "Local JSON Store",
     databaseHost: process.env.NEXT_PUBLIC_SUPABASE_URL || "Local DB",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+    envHealth: getEnvironmentHealth(),
     serverTimestamp: new Date().toISOString(),
     metrics: {
       totalInvitations: invitations.length,

@@ -118,7 +118,7 @@ export async function GET(request: Request) {
   try {
     const res = await supabase
       .from("rsvps")
-      .select("id, name, guest_count, response, event_name, message, created_at, invitations(slug, first_name, second_name)")
+      .select("id, name, guest_count, response, event_name, message, checked_in, created_at, invitations(slug, first_name, second_name)")
       .in("invitation_id", invitationIds)
       .order("created_at", { ascending: false })
       .limit(500);
@@ -150,4 +150,99 @@ export async function GET(request: Request) {
   });
 
   return NextResponse.json(deduped, { headers: rateLimit.headers });
+}
+
+async function verifyRsvpOwnership(request: Request, rsvpId: string) {
+  const supabase = getSupabaseAdmin();
+  const isAdmin = await verifyAdminAuth(request);
+
+  if (!supabase) {
+    const rsvp = localStore.getRsvps().find((r) => r.id === rsvpId);
+    if (!rsvp) return { ok: false as const, status: 404, error: "RSVP not found." };
+    const inv = localStore
+      .getAllInvitations()
+      .find((i) => i.id === rsvp.invitation_id || i.slug === rsvp.invitation_id);
+    if (!isAdmin && inv?.owner_id && inv.owner_id !== "local-user") {
+      return { ok: false as const, status: 403, error: "Access denied." };
+    }
+    return { ok: true as const, supabase: null };
+  }
+
+  const authClient = await createSupabaseServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  if (!isAdmin && !user) {
+    return { ok: false as const, status: 401, error: "Unauthorized." };
+  }
+
+  const { data: rsvpRow } = await supabase
+    .from("rsvps")
+    .select("id, invitation_id, invitations(owner_id)")
+    .eq("id", rsvpId)
+    .maybeSingle();
+
+  if (rsvpRow) {
+    const ownerId = (rsvpRow.invitations as { owner_id?: string | null } | null)?.owner_id;
+    if (!isAdmin && ownerId && ownerId !== user?.id) {
+      return { ok: false as const, status: 403, error: "Access denied." };
+    }
+  }
+  return { ok: true as const, supabase };
+}
+
+export async function PATCH(request: Request) {
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`rsvps-patch:${ip}`, { windowMs: 60 * 1000, max: 60 });
+  if (!rateLimit.success) {
+    return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: rateLimit.headers });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as { id?: string; checkedIn?: boolean };
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  if (!id) {
+    return NextResponse.json({ error: "RSVP id is required." }, { status: 400, headers: rateLimit.headers });
+  }
+
+  const auth = await verifyRsvpOwnership(request, id);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status, headers: rateLimit.headers });
+  }
+
+  const checkedIn = Boolean(body.checkedIn);
+  localStore.updateRsvpCheckIn(id, checkedIn);
+
+  if (auth.supabase) {
+    try {
+      await auth.supabase.from("rsvps").update({ checked_in: checkedIn }).eq("id", id);
+    } catch {}
+  }
+
+  return NextResponse.json({ ok: true, id, checkedIn }, { headers: rateLimit.headers });
+}
+
+export async function DELETE(request: Request) {
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`rsvps-delete:${ip}`, { windowMs: 60 * 1000, max: 30 });
+  if (!rateLimit.success) {
+    return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: rateLimit.headers });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id")?.trim() || "";
+  if (!id) {
+    return NextResponse.json({ error: "RSVP id is required." }, { status: 400, headers: rateLimit.headers });
+  }
+
+  const auth = await verifyRsvpOwnership(request, id);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status, headers: rateLimit.headers });
+  }
+
+  localStore.deleteRsvp(id);
+  if (auth.supabase) {
+    try {
+      await auth.supabase.from("rsvps").delete().eq("id", id);
+    } catch {}
+  }
+
+  return NextResponse.json({ ok: true, id }, { headers: rateLimit.headers });
 }

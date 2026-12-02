@@ -26,7 +26,7 @@ const TEMPLATES = [
     title: "Royal Kalyanam",
     category: "Wedding · Festive Gold & Velvet Maroon",
     chips: ["Mandala Trim", "Music Enabled", "Wax Seal"],
-    previewSlug: "demo?theme=royalIndian",
+    previewSlug: "demo?theme=royalIndian&demo=true",
   },
   {
     id: "garden-botanical",
@@ -44,7 +44,7 @@ const TEMPLATES = [
     title: "Garden Botanical",
     category: "Engagement & Reception · Forest Linen",
     chips: ["Laurel Arch", "RSVP Ready", "Dress Code"],
-    previewSlug: "demo?theme=gardenFloral",
+    previewSlug: "demo?theme=gardenFloral&demo=true",
   },
   {
     id: "midnight-luxe",
@@ -62,7 +62,7 @@ const TEMPLATES = [
     title: "Midnight Luxe",
     category: "Sangeet & Cocktail · Obsidian Noir",
     chips: ["Gold Foil", "3D Particles", "Digital Shagun"],
-    previewSlug: "demo?theme=midnightLuxe",
+    previewSlug: "demo?theme=midnightLuxe&demo=true",
   },
 ];
 

@@ -65,6 +65,15 @@ type AdminData = {
   databaseEngine: string;
   databaseHost: string;
   supabaseUrl: string;
+  envHealth?: {
+    supabaseConfigured: boolean;
+    supabaseUrlValid: boolean;
+    adminPasscodeConfigured: boolean;
+    googleOAuthConfigured: boolean;
+    metaWhatsappConfigured: boolean;
+    twilioConfigured: boolean;
+    isProduction: boolean;
+  };
   serverTimestamp: string;
   metrics: {
     totalInvitations: number;
@@ -410,8 +419,10 @@ export default function AdminPage() {
 
           <div className={styles.kpiCard}>
             <small>Plan Distribution</small>
-            <strong>{data?.metrics.planBreakdown?.starter || 0}</strong>
-            <span>Starter (Free ₹0) · Signature & Keepsake Coming Soon</span>
+            <strong>{data?.metrics.totalInvitations || 0}</strong>
+            <span>
+              Starter: {data?.metrics.planBreakdown?.starter || 0} · Signature: {data?.metrics.planBreakdown?.signature || 0} · Keepsake: {data?.metrics.planBreakdown?.keepsake || 0}
+            </span>
           </div>
         </section>
 
@@ -674,14 +685,18 @@ export default function AdminPage() {
                   <strong>Meta WhatsApp Cloud API</strong>
                   <div style={{ fontSize: "11px", color: "#8c857a" }}>Official Meta Graph API v19.0</div>
                 </div>
-                <span className={styles.checkWarn}>Simulator / Ready to link</span>
+                <span className={data?.envHealth?.metaWhatsappConfigured ? styles.checkOk : styles.checkWarn}>
+                  {data?.envHealth?.metaWhatsappConfigured ? "Configured & Active" : "Simulator / Keys not set"}
+                </span>
               </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Twilio WhatsApp API</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Twilio WhatsApp Sandbox</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Twilio WhatsApp Gateway</div>
                 </div>
-                <span className={styles.checkWarn}>Optional fallback</span>
+                <span className={data?.envHealth?.twilioConfigured ? styles.checkOk : styles.checkWarn}>
+                  {data?.envHealth?.twilioConfigured ? "Configured & Active" : "Not configured (optional)"}
+                </span>
               </div>
               <div className={styles.checkItem}>
                 <div>
@@ -733,23 +748,31 @@ export default function AdminPage() {
               <div className={styles.checkItem}>
                 <div>
                   <strong>Primary Database Engine</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>{data?.databaseEngine || "Supabase PostgreSQL"}</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>{data?.databaseEngine || "Local JSON Store"}</div>
                 </div>
-                <span className={styles.checkOk}>Live & Healthy</span>
+                <span className={data?.isLive ? styles.checkOk : styles.checkWarn}>
+                  {data?.isLive ? "Live & Healthy" : "Local Fallback"}
+                </span>
               </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Cloud Endpoint</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>{data?.databaseHost || "Connected"}</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>{data?.databaseHost || "Local DB"}</div>
                 </div>
-                <span className={styles.checkOk}>100% Live Sync</span>
+                <span className={data?.isLive ? styles.checkOk : styles.checkWarn}>
+                  {data?.isLive ? "100% Live Sync" : "Offline Local"}
+                </span>
               </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Image Storage</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Supabase Storage & Cloud CDN</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>
+                    {data?.isLive ? "Supabase Storage & Cloud CDN" : "Local Base64 Data URLs"}
+                  </div>
                 </div>
-                <span className={styles.checkOk}>Active</span>
+                <span className={data?.isLive ? styles.checkOk : styles.checkWarn}>
+                  {data?.isLive ? "Active" : "Local Mode"}
+                </span>
               </div>
               <div className={styles.checkItem}>
                 <div>

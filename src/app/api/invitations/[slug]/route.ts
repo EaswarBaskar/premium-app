@@ -5,11 +5,19 @@ import { invitationToClient } from "@/lib/invitations";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { sanitizeSlug, sanitizeText, sanitizeUrl, sanitizeUpi, sanitizePhone } from "@/lib/sanitize";
+import { sanitizeImageUrl, sanitizeSlug, sanitizeText, sanitizeUrl, sanitizeUpi, sanitizePhone } from "@/lib/sanitize";
+import { canUseCustomDomain, canUseWhiteLabel, isValidCustomDomain, normalizeHostname } from "@/lib/domains";
+
+function extractPlaceFromHeaders(headers: Headers): string {
+  const city = headers.get("x-vercel-ip-city") || headers.get("cf-ipcity");
+  const country = headers.get("x-vercel-ip-country") || headers.get("cf-ipcountry") || "India";
+  return city ? `${city}, ${country}` : country === "IN" ? "India" : country;
+}
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug: rawSlug } = await params;
   const slug = sanitizeSlug(rawSlug);
+  const place = extractPlaceFromHeaders(request.headers);
 
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`invite-get:${ip}`, { windowMs: 60 * 1000, max: 120 });
@@ -26,8 +34,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     try {
       const { data } = await supabase.from("invitations").select("*").eq("slug", slug.toLowerCase()).maybeSingle();
       if (data) {
-        await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
-        const merged = { ...local, ...data };
+        const currentPlaces =
+          data.views_by_place && typeof data.views_by_place === "object"
+            ? { ...(data.views_by_place as Record<string, number>) }
+            : {};
+        currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
+        const { error: viewErr } = await supabase
+          .from("invitations")
+          .update({ views: (data.views || 0) + 1, views_by_place: currentPlaces })
+          .eq("id", data.id);
+        if (viewErr) {
+          await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
+        }
+        const merged = { ...local, ...data, views_by_place: currentPlaces };
         if (!merged.contact && local?.contact) merged.contact = local.contact;
         return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
       }
@@ -37,7 +56,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!local) {
     return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
   }
-  localStore.incrementViews(slug);
+  localStore.incrementViews(slug, null, place);
   return NextResponse.json(invitationToClient(local), { headers: rateLimit.headers });
 }
 
@@ -70,6 +89,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   const isAdmin = await verifyAdminAuth(request);
 
   let userId: string | null = null;
+  let existingPlanFromDb: string | null = null;
   if (supabase) {
     const authClient = await createSupabaseServerClient();
     const { data: { user } } = await authClient.auth.getUser();
@@ -82,11 +102,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     // Check ownership & expiry in Supabase
     const { data: existingInvite } = await supabase
       .from("invitations")
-      .select("id, owner_id, expires_at")
+      .select("id, owner_id, expires_at, plan")
       .eq("slug", slug.toLowerCase())
       .maybeSingle();
 
     if (existingInvite) {
+      existingPlanFromDb = existingInvite.plan || null;
       if (!isAdmin && existingInvite.owner_id && existingInvite.owner_id !== userId) {
         return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
       }
@@ -169,7 +190,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   if ("maps" in rawBody) sanitizedUpdates.maps = sanitizeUrl(rawBody.maps);
 
   const coverInput = rawBody.cover_photo_url ?? rawBody.coverPhotoUrl;
-  if (coverInput !== undefined) sanitizedUpdates.cover_photo_url = sanitizeUrl(coverInput);
+  if (coverInput !== undefined) sanitizedUpdates.cover_photo_url = sanitizeImageUrl(coverInput);
 
   const musicInput = rawBody.music_url ?? rawBody.musicUrl;
   if (musicInput !== undefined) sanitizedUpdates.music_url = sanitizeUrl(musicInput);
@@ -182,10 +203,69 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
   if ("contact" in rawBody) sanitizedUpdates.contact = sanitizePhone(rawBody.contact);
 
+  const effectivePlan =
+    sanitizedUpdates.plan || existingPlanFromDb || localTarget?.plan || "starter";
+
+  const customDomainInput = rawBody.custom_domain ?? rawBody.customDomain;
+  if (customDomainInput !== undefined) {
+    if (customDomainInput === null || customDomainInput === "") {
+      sanitizedUpdates.custom_domain = null;
+    } else if (typeof customDomainInput === "string") {
+      if (!isAdmin && !canUseCustomDomain(effectivePlan)) {
+        return NextResponse.json(
+          { error: "Custom domains require the Signature or Keepsake plan." },
+          { status: 403, headers: rateLimit.headers }
+        );
+      }
+      const normalizedDomain = normalizeHostname(customDomainInput);
+      if (!isValidCustomDomain(normalizedDomain)) {
+        return NextResponse.json(
+          { error: "Please enter a valid domain name (e.g. aaravandmeera.com)." },
+          { status: 400, headers: rateLimit.headers }
+        );
+      }
+      const localConflict = localStore
+        .getAllInvitations()
+        .find((inv) => inv.slug !== slug && normalizeHostname(inv.custom_domain) === normalizedDomain);
+      if (localConflict) {
+        return NextResponse.json(
+          { error: "This custom domain is already linked to another invitation." },
+          { status: 409, headers: rateLimit.headers }
+        );
+      }
+      if (supabase) {
+        const { data: domainConflict } = await supabase
+          .from("invitations")
+          .select("slug")
+          .ilike("custom_domain", normalizedDomain)
+          .neq("slug", slug.toLowerCase())
+          .maybeSingle();
+        if (domainConflict) {
+          return NextResponse.json(
+            { error: "This custom domain is already linked to another invitation." },
+            { status: 409, headers: rateLimit.headers }
+          );
+        }
+      }
+      sanitizedUpdates.custom_domain = normalizedDomain;
+    }
+  }
+
+  const whiteLabelInput = rawBody.white_label ?? rawBody.whiteLabel;
+  if (typeof whiteLabelInput === "boolean") {
+    if (whiteLabelInput && !isAdmin && !canUseWhiteLabel(effectivePlan)) {
+      return NextResponse.json(
+        { error: "White-labeling requires the Keepsake plan." },
+        { status: 403, headers: rateLimit.headers }
+      );
+    }
+    sanitizedUpdates.white_label = whiteLabelInput;
+  }
+
   const galleryInput = rawBody.gallery_urls ?? rawBody.galleryUrls;
   if (Array.isArray(galleryInput)) {
     sanitizedUpdates.gallery_urls = galleryInput
-      .map((url) => sanitizeUrl(url))
+      .map((url) => sanitizeImageUrl(url))
       .filter((url): url is string => Boolean(url))
       .slice(0, 20);
   }

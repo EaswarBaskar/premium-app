@@ -21,7 +21,7 @@ import MagazineEditorialLayout from "@/components/layouts/MagazineEditorialLayou
 import ExportStudioModal from "@/components/ExportStudioModal";
 import { sanitizeUrl } from "@/lib/sanitize";
 
-export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string };
+export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string; customDomain?: string; whiteLabel?: boolean };
 export type InviteEvent = { name: string; date: string; time: string; venue: string; address?: string };
 export type Wish = { id: string; name: string; message: string; createdAt: string };
 

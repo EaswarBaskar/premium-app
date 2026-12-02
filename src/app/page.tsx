@@ -34,6 +34,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
+import { compressImageForUpload } from "@/lib/compress-image";
 
 // Dynamic import of ThreeCelebrationScene to prevent heavy Three.js from blocking initial load
 const ThreeCelebrationScene = dynamic(() => import("@/components/ThreeCelebrationScene"), {
@@ -398,7 +399,7 @@ export default function Home() {
       }
       if (
         form.shagunUpi &&
-        !/^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z]{2,32}$/.test(form.shagunUpi.trim())
+        !/^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z0-9]{2,64}$/.test(form.shagunUpi.trim())
       ) {
         setPublishError(
           "UPI ID format is invalid (e.g. host@okhdfcbank or 9876543210@paytm)."
@@ -415,8 +416,9 @@ export default function Home() {
   async function uploadPhoto(file: File) {
     setIsUploadingPhoto(true);
     try {
+      const compressedFile = await compressImageForUpload(file);
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", compressedFile);
       const response = await fetch("/api/uploads", { method: "POST", body });
       const result = await response.json();
       if (!response.ok) {
@@ -1104,7 +1106,7 @@ export default function Home() {
             <p>For all the meaningful moments worth gathering for.</p>
             <div className={styles.footerSocial}>
               <a
-                href="https://wa.me"
+                href={`https://wa.me/?text=${encodeURIComponent("Hi TRAXVA team, I need help with my digital invitation.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Connect via WhatsApp Support"

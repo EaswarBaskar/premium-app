@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { sanitizePhone, sanitizeText, sanitizeUpi, sanitizeUrl } from "@/lib/sanitize";
+import { sanitizeImageUrl, sanitizePhone, sanitizeText, sanitizeUpi, sanitizeUrl } from "@/lib/sanitize";
 
 function slugPart(value: unknown) {
   return String(value || "")
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
 
   // Sanitize URLs, UPI, Phone
   const maps = sanitizeUrl(body.maps);
-  const coverPhotoUrl = sanitizeUrl(body.coverPhotoUrl);
+  const coverPhotoUrl = sanitizeImageUrl(body.coverPhotoUrl);
   const musicUrl = sanitizeUrl(body.musicUrl);
   const registryUrl = sanitizeUrl(body.registryUrl);
   const shagunUpi = sanitizeUpi(body.shagunUpi);
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
 
   const galleryUrls = Array.isArray(body.galleryUrls)
     ? body.galleryUrls
-        .map((u) => sanitizeUrl(u))
+        .map((u) => sanitizeImageUrl(u))
         .filter((u): u is string => Boolean(u))
         .slice(0, 20)
     : [];

@@ -21,13 +21,18 @@ alter table public.invitations add column if not exists views_by_place jsonb def
 alter table public.invitations add column if not exists contact text;
 alter table public.invitations add column if not exists shagun_upi text;
 alter table public.invitations add column if not exists registry_url text;
+alter table public.invitations add column if not exists layout_type text default 'classic';
+alter table public.invitations add column if not exists custom_domain text;
+alter table public.invitations add column if not exists white_label boolean not null default false;
+create unique index if not exists invitations_custom_domain_idx on public.invitations (lower(custom_domain)) where custom_domain is not null;
 
 create table if not exists public.rsvps (
   id uuid primary key default gen_random_uuid(), invitation_id uuid not null references public.invitations(id) on delete cascade,
-  name text not null, guest_count integer not null default 1 check (guest_count > 0), response text not null default 'attending', event_name text, message text not null default '', created_at timestamptz not null default now()
+  name text not null, guest_count integer not null default 1 check (guest_count > 0), response text not null default 'attending', event_name text, message text not null default '', checked_in boolean not null default false, created_at timestamptz not null default now()
 );
 
 alter table public.rsvps add column if not exists event_name text;
+alter table public.rsvps add column if not exists checked_in boolean not null default false;
 
 alter table public.invitations enable row level security;
 alter table public.rsvps enable row level security;

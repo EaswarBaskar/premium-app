@@ -25,6 +25,8 @@ export type InvitationRecord = {
   shagun_upi?: string | null;
   registry_url?: string | null;
   layout_type?: string | null;
+  custom_domain?: string | null;
+  white_label?: boolean | null;
 };
 
 export function invitationToClient(value: InvitationRecord) {
@@ -53,9 +55,13 @@ export function invitationToClient(value: InvitationRecord) {
     shagunUpi: value.shagun_upi || "",
     registryUrl: value.registry_url || "",
     layoutType: (extra.layout_type || extra.layoutType || "classic") as string,
+    customDomain: (extra.custom_domain || extra.customDomain || "") as string,
+    whiteLabel: Boolean(extra.white_label ?? extra.whiteLabel ?? false),
     plan: value.plan,
     expiresAt: value.expires_at ? new Date(value.expires_at).getTime() : undefined,
     views: typeof extra.views === "number" ? extra.views : 0,
-    viewsByPlace: (typeof extra.viewsByPlace === "object" && extra.viewsByPlace !== null ? extra.viewsByPlace : {}) as Record<string, number>,
+    viewsByPlace: (typeof (extra.viewsByPlace || extra.views_by_place) === "object" && (extra.viewsByPlace || extra.views_by_place) !== null
+      ? (extra.viewsByPlace || extra.views_by_place)
+      : {}) as Record<string, number>,
   };
 }

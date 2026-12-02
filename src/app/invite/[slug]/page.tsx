@@ -118,14 +118,27 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const sp = searchParams ? await searchParams : {};
   const invite = await getInvite(slug, sp?.theme);
   if (!invite) return { title: "Invitation not found · TRAXVA" };
-  const name = invite.eventType === "Birthday" ? invite.firstName : `${invite.firstName} & ${invite.secondName}`;
+  const name = invite.eventType === "Birthday" || !invite.secondName ? invite.firstName : `${invite.firstName} & ${invite.secondName}`;
   const title = `${name} · ${invite.eventType} invitation`;
-  const description = `${dateLabel(invite.date)} · ${invite.venue}. Created with TRAXVA — A Product by Eantrax.`;
+  const venuePart = invite.venue ? ` at ${invite.venue}` : "";
+  const description = `You're invited to ${name}'s ${invite.eventType} on ${dateLabel(invite.date)}${venuePart}. View schedule, Google Maps & RSVP.`;
+  const ogImageUrl = `/invite/${slug}/opengraph-image`;
   return {
     title,
     description,
-    openGraph: { title, description, type: "website", images: [`/invite/${slug}/opengraph-image`] },
-    twitter: { card: "summary_large_image", title, description, images: [`/invite/${slug}/opengraph-image`] },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/invite/${slug}`,
+      images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
+    },
   };
 }
 
@@ -160,9 +173,20 @@ export default async function InvitationPage({
     localStore.incrementViews(slug, guestName, place);
   } else {
     try {
-      const { data } = await supabase.from("invitations").select("id, views").eq("slug", slug.toLowerCase()).maybeSingle();
+      const { data } = await supabase.from("invitations").select("id, views, views_by_place").eq("slug", slug.toLowerCase()).maybeSingle();
       if (data) {
-        await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
+        const currentPlaces =
+          data.views_by_place && typeof data.views_by_place === "object"
+            ? { ...(data.views_by_place as Record<string, number>) }
+            : {};
+        currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
+        const { error: viewErr } = await supabase
+          .from("invitations")
+          .update({ views: (data.views || 0) + 1, views_by_place: currentPlaces })
+          .eq("id", data.id);
+        if (viewErr) {
+          await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
+        }
       }
     } catch {}
   }
