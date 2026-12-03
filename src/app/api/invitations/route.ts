@@ -32,7 +32,7 @@ type PostInvitationBody = {
   plan?: string;
   coverPhotoUrl?: string | null;
   galleryUrls?: string[];
-  events?: Array<{ name: string; date: string; time: string; venue: string; address?: string }>;
+  events?: Array<{ name: string; date: string; time: string; venue: string; address?: string; maps?: string }>;
   dressCode?: string | null;
   travelInfo?: string | null;
   musicUrl?: string | null;
@@ -146,6 +146,7 @@ export async function POST(request: Request) {
         time: sanitizeText(ev?.time, 30),
         venue: sanitizeText(ev?.venue, 150),
         address: sanitizeText(ev?.address, 200),
+        maps: sanitizeUrl(ev?.maps) || "",
       }))
     : [];
 

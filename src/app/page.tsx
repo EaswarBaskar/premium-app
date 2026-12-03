@@ -445,6 +445,7 @@ export default function Home() {
       time: ev.time,
       venue: current.venue,
       address: current.address,
+      maps: "",
     }));
   }
 
@@ -484,7 +485,7 @@ export default function Home() {
         ...current,
         events: [
           ...current.events,
-          { name: "", date: "", time: "", venue: "", address: "" },
+          { name: "", date: "", time: "", venue: "", address: "", maps: "" },
         ],
       };
     });
@@ -492,7 +493,7 @@ export default function Home() {
 
   function updateEvent(
     index: number,
-    key: "name" | "date" | "time" | "venue" | "address",
+    key: "name" | "date" | "time" | "venue" | "address" | "maps",
     value: string
   ) {
     setPublishError("");
@@ -1798,6 +1799,15 @@ export default function Home() {
                                           value={ev.address}
                                           onChange={(e) => updateEvent(index, "address", e.target.value)}
                                           placeholder="e.g. Anna Nagar, Chennai"
+                                        />
+                                      </label>
+                                      <label className={styles.fullField}>
+                                        Google Maps link <span>(optional)</span>
+                                        <input
+                                          maxLength={300}
+                                          value={ev.maps || ""}
+                                          onChange={(e) => updateEvent(index, "maps", e.target.value)}
+                                          placeholder="https://maps.app.goo.gl/..."
                                         />
                                       </label>
                                     </div>

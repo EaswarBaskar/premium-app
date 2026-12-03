@@ -24,7 +24,7 @@ import { sanitizeUrl } from "@/lib/sanitize";
 import { resolveThemeKey } from "@/lib/templatePresets";
 
 export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; plan?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string; customDomain?: string; whiteLabel?: boolean };
-export type InviteEvent = { name: string; date: string; time: string; venue: string; address?: string };
+export type InviteEvent = { name: string; date: string; time: string; venue: string; address?: string; maps?: string };
 export type Wish = { id: string; name: string; message: string; createdAt: string };
 
 function themeName(template = "Elegant Gold") {
@@ -208,7 +208,7 @@ export default function InviteClient({
       window.history.replaceState({}, "", url.toString());
     }
   }
-  const events = invite.events?.length ? invite.events : [{ name: invite.eventType, date: invite.date, time: invite.time, venue: invite.venue, address: invite.address }];
+  const events = invite.events?.length ? invite.events : [{ name: invite.eventType, date: invite.date, time: invite.time, venue: invite.venue, address: invite.address, maps: invite.maps }];
   const copy = {
     open: "Tap to open your invitation",
     invited: "YOU'RE INVITED",

@@ -278,6 +278,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
         time: sanitizeText(ev?.time, 30),
         venue: sanitizeText(ev?.venue, 150),
         address: sanitizeText(ev?.address, 200),
+        maps: sanitizeUrl(ev?.maps) || "",
       }));
   }
 

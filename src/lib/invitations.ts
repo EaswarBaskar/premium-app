@@ -18,7 +18,7 @@ export type InvitationRecord = {
   contact?: string | null;
   cover_photo_url?: string | null;
   gallery_urls?: string[] | null;
-  events?: Array<{ name: string; date: string; time: string; venue: string; address?: string }> | null;
+  events?: Array<{ name: string; date: string; time: string; venue: string; address?: string; maps?: string }> | null;
   dress_code?: string | null;
   travel_info?: string | null;
   music_url?: string | null;
