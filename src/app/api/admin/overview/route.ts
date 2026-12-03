@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 type RawAdminInvitation = {
   id: string;
+  owner_id?: string | null;
   slug: string;
   first_name?: string;
   firstName?: string;
@@ -28,6 +29,11 @@ type RawAdminInvitation = {
   views_by_place?: Record<string, number>;
   created_at?: string;
   expires_at?: string | null;
+};
+
+type OwnerInfo = {
+  email: string | null;
+  name: string | null;
 };
 
 type RawAdminRsvp = {
@@ -55,7 +61,7 @@ type ConversionMetric = {
 };
 
 const INVITATION_OVERVIEW_COLUMNS =
-  "id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
+  "id, owner_id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
 
 const TEMPLATE_FILTER_CANONICAL: Record<string, string> = {
   elegantgold: "Elegant Gold",
@@ -82,17 +88,63 @@ function resolvePlacesMap(inv: RawAdminInvitation): Record<string, number> {
   return {};
 }
 
+async function resolveOwnersMap(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  invitations: RawAdminInvitation[]
+): Promise<Map<string, OwnerInfo>> {
+  const uniqueIds = Array.from(
+    new Set(
+      invitations
+        .map((inv) => inv.owner_id)
+        .filter((id): id is string => Boolean(id && id !== "local-user"))
+    )
+  );
+  const map = new Map<string, OwnerInfo>();
+  if (uniqueIds.length === 0) return map;
+
+  await Promise.all(
+    uniqueIds.map(async (uid) => {
+      try {
+        const { data, error } = await supabase.auth.admin.getUserById(uid);
+        if (!error && data?.user) {
+          const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
+          const name =
+            (typeof meta.full_name === "string" && meta.full_name) ||
+            (typeof meta.name === "string" && meta.name) ||
+            null;
+          map.set(uid, { email: data.user.email || null, name });
+        }
+      } catch {
+        // Ignore individual lookup failures so admin overview still loads
+      }
+    })
+  );
+  return map;
+}
+
 function enrichInvitation(
   inv: RawAdminInvitation,
   rsvpStats: { total: number; attending: number },
-  now: number
+  now: number,
+  ownersMap?: Map<string, OwnerInfo>
 ) {
   const views = Number(inv.views) || 0;
   const expiryTime = inv.expires_at ? new Date(inv.expires_at).getTime() : 0;
   const isExpired = expiryTime > 0 && expiryTime < now;
+  const ownerId = inv.owner_id || null;
+  const ownerInfo = ownerId ? ownersMap?.get(ownerId) : undefined;
+  const authType: "logged_in" | "guest" | "local" = !ownerId
+    ? "guest"
+    : ownerId === "local-user"
+      ? "local"
+      : "logged_in";
 
   return {
     id: inv.id,
+    ownerId,
+    ownerEmail: ownerInfo?.email || null,
+    ownerName: ownerInfo?.name || null,
+    authType,
     slug: inv.slug,
     firstName: inv.first_name || inv.firstName || "",
     secondName: inv.second_name || inv.secondName || "",
@@ -201,6 +253,7 @@ export async function GET(request: Request) {
   const search = (searchParams.get("search") || "").trim();
   const templateFilter = (searchParams.get("template") || "all").trim();
   const statusFilter = (searchParams.get("status") || "all").trim();
+  const planFilter = (searchParams.get("plan") || "all").trim().toLowerCase();
 
   const supabase = getSupabaseAdmin();
   const isLive = Boolean(supabase);
@@ -222,6 +275,9 @@ export async function GET(request: Request) {
         templateFilter !== "all" &&
         normalizeTemplateKey(inv.template || "Elegant Gold") !== normalizeTemplateKey(templateFilter)
       ) {
+        return false;
+      }
+      if (planFilter !== "all" && (inv.plan || "starter").toLowerCase() !== planFilter) {
         return false;
       }
       if (search) {
@@ -288,6 +344,13 @@ export async function GET(request: Request) {
   if (templateFilter !== "all") {
     invQuery = invQuery.ilike("template", resolveTemplateFilter(templateFilter));
   }
+  if (planFilter !== "all" && ["starter", "signature", "keepsake"].includes(planFilter)) {
+    if (planFilter === "starter") {
+      invQuery = invQuery.or("plan.eq.starter,plan.is.null");
+    } else {
+      invQuery = invQuery.eq("plan", planFilter);
+    }
+  }
   if (statusFilter === "expired") {
     invQuery = invQuery.not("expires_at", "is", null).lt("expires_at", nowIso);
   } else if (statusFilter === "active") {
@@ -330,8 +393,10 @@ export async function GET(request: Request) {
     pageRsvpCounts = buildRsvpCountsMap((pageRsvps || []) as Array<{ invitation_id: string; response: string }>);
   }
 
+  const ownersMap = await resolveOwnersMap(supabase, pageInvs);
+
   const enrichedInvitations = pageInvs.map((inv) =>
-    enrichInvitation(inv, pageRsvpCounts.get(inv.id) ?? { total: 0, attending: 0 }, now)
+    enrichInvitation(inv, pageRsvpCounts.get(inv.id) ?? { total: 0, attending: 0 }, now, ownersMap)
   );
 
   // Use SQL RPC metrics when deployed; gracefully fall back to lightweight column projection if not yet applied

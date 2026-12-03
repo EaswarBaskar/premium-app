@@ -26,6 +26,10 @@ import AdminVisitorGlobe from "@/components/AdminVisitorGlobe";
 
 type EnrichedInvitation = {
   id: string;
+  ownerId?: string | null;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
+  authType?: "logged_in" | "guest" | "local";
   slug: string;
   firstName: string;
   secondName?: string | null;
@@ -43,6 +47,17 @@ type EnrichedInvitation = {
   rsvpsCount: number;
   attendingCount: number;
 };
+
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 type MasterRsvp = {
   id: string;
@@ -131,6 +146,8 @@ export default function AdminPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [templateFilter, setTemplateFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [planFilter, setPlanFilter] = useState("all");
+  const [updatingPlanSlug, setUpdatingPlanSlug] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [rsvpPage, setRsvpPage] = useState(1);
   const [syncingLocal, setSyncingLocal] = useState(false);
@@ -156,6 +173,7 @@ export default function AdminPage() {
       rsvpPageSize: "25",
       template: templateFilter,
       status: statusFilter,
+      plan: planFilter,
     });
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
     return `/api/admin/overview?${params.toString()}`;
@@ -209,7 +227,7 @@ export default function AdminPage() {
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, rsvpPage, debouncedSearch, templateFilter, statusFilter]);
+  }, [page, rsvpPage, debouncedSearch, templateFilter, statusFilter, planFilter]);
 
   async function syncLocalRecords() {
     setSyncingLocal(true);
@@ -317,6 +335,54 @@ export default function AdminPage() {
     extendInvite(inv.slug, days);
   }
 
+  async function updateInvitePlan(
+    inv: EnrichedInvitation,
+    nextPlan: "starter" | "signature" | "keepsake"
+  ) {
+    const currentPlan = (inv.plan || "starter").toLowerCase();
+    if (nextPlan === currentPlan) return;
+
+    const labelMap = {
+      starter: "Starter (Free)",
+      signature: "Signature (Paid · 7d+)",
+      keepsake: "Keepsake (Paid · 30d+)",
+    };
+    const ok = window.confirm(
+      `Change plan for "${inv.slug}" from ${currentPlan} to ${labelMap[nextPlan]}?`
+    );
+    if (!ok) return;
+
+    const payload: { plan: string; expires_at?: string } = { plan: nextPlan };
+    if (nextPlan !== "starter") {
+      const minDays = nextPlan === "keepsake" ? 30 : 7;
+      const minExpiryMs = Date.now() + minDays * 86400000;
+      const existingExpiryMs = inv.expiresAt ? new Date(inv.expiresAt).getTime() : 0;
+      if (!existingExpiryMs || existingExpiryMs < minExpiryMs) {
+        payload.expires_at = new Date(minExpiryMs).toISOString();
+      }
+    }
+
+    setUpdatingPlanSlug(inv.slug);
+    try {
+      const res = await fetch(`/api/invitations/${encodeURIComponent(inv.slug)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        setFeedback(`Updated "${inv.slug}" plan to ${labelMap[nextPlan]}.`);
+        await loadData(true);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Failed to update invitation plan.");
+      }
+    } catch {
+      alert("Failed to update invitation plan.");
+    } finally {
+      setUpdatingPlanSlug(null);
+    }
+  }
+
   async function togglePlanAds(planKey: "starter" | "signature" | "keepsake") {
     const current = data?.adSettings || { starter: true, signature: false, keepsake: false };
     const nextValue = !current[planKey];
@@ -392,9 +458,11 @@ export default function AdminPage() {
         statusFilter === "all" ||
         (statusFilter === "active" && !inv.isExpired) ||
         (statusFilter === "expired" && inv.isExpired);
-      return matchSearch && matchTemplate && matchStatus;
+      const matchPlan =
+        planFilter === "all" || (inv.plan || "starter").toLowerCase() === planFilter;
+      return matchSearch && matchTemplate && matchStatus && matchPlan;
     });
-  }, [data, search, templateFilter, statusFilter]);
+  }, [data, search, templateFilter, statusFilter, planFilter]);
 
   if (isLocked) {
     return (
@@ -726,6 +794,20 @@ export default function AdminPage() {
                   <option value="active">Active Only</option>
                   <option value="expired">Expired Only</option>
                 </select>
+
+                <select
+                  value={planFilter}
+                  onChange={(e) => {
+                    setPlanFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  className={styles.filterSelect}
+                >
+                  <option value="all">All Plans</option>
+                  <option value="starter">Starter (Free)</option>
+                  <option value="signature">Signature (Paid)</option>
+                  <option value="keepsake">Keepsake (Paid)</option>
+                </select>
               </div>
             </div>
 
@@ -734,9 +816,10 @@ export default function AdminPage() {
                 <thead>
                   <tr>
                     <th>Couple / Event</th>
-                    <th>Slug & Link</th>
+                    <th>User &amp; Plan</th>
+                    <th>Slug &amp; Link</th>
                     <th>Template</th>
-                    <th>Event Date</th>
+                    <th>Dates</th>
                     <th>Views</th>
                     <th>RSVPs</th>
                     <th>Status</th>
@@ -746,18 +829,79 @@ export default function AdminPage() {
                 <tbody>
                   {filteredInvitations.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: "center", padding: "34px", color: "#8c857a" }}>
+                      <td colSpan={9} style={{ textAlign: "center", padding: "34px", color: "#8c857a" }}>
                         No invitations match the current search or filter.
                       </td>
                     </tr>
                   ) : (
                     filteredInvitations.map((inv) => {
                       const title = inv.eventType === "Birthday" ? inv.firstName : `${inv.firstName} & ${inv.secondName || ""}`;
+                      const planKey = (inv.plan || "starter").toLowerCase();
+                      const normalizedPlan: "starter" | "signature" | "keepsake" =
+                        planKey === "keepsake" || planKey === "signature" ? planKey : "starter";
+                      const isPaid = normalizedPlan !== "starter";
+                      const authLabel =
+                        inv.authType === "logged_in"
+                          ? "Logged-in"
+                          : inv.authType === "local"
+                            ? "Local"
+                            : "Guest / Admin";
+                      const ownerDisplay =
+                        inv.ownerName ||
+                        inv.ownerEmail ||
+                        (inv.ownerId ? `${inv.ownerId.slice(0, 8)}…` : "No user linked");
                       return (
                         <tr key={inv.slug}>
                           <td className={styles.titleCell}>
                             <strong>{title}</strong>
                             <small>{inv.eventType} · {inv.venue}</small>
+                          </td>
+                          <td>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                              <strong style={{ fontSize: "12px", color: "#2d2822" }}>{ownerDisplay}</strong>
+                              {inv.ownerName && inv.ownerEmail && (
+                                <small style={{ fontSize: "11px", color: "#766f65" }}>{inv.ownerEmail}</small>
+                              )}
+                              <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", alignItems: "center" }}>
+                                <span
+                                  style={{
+                                    fontSize: "10px",
+                                    fontWeight: 600,
+                                    padding: "2px 6px",
+                                    borderRadius: "999px",
+                                    background: inv.authType === "logged_in" ? "#e8eef7" : "#f1ede4",
+                                    color: inv.authType === "logged_in" ? "#2c4f82" : "#6c655c",
+                                  }}
+                                >
+                                  {authLabel}
+                                </span>
+                                <select
+                                  aria-label={`Change plan for ${inv.slug}`}
+                                  value={normalizedPlan}
+                                  disabled={updatingPlanSlug === inv.slug}
+                                  onChange={(e) =>
+                                    updateInvitePlan(
+                                      inv,
+                                      e.target.value as "starter" | "signature" | "keepsake"
+                                    )
+                                  }
+                                  style={{
+                                    fontSize: "10px",
+                                    fontWeight: 600,
+                                    padding: "2px 6px",
+                                    borderRadius: "999px",
+                                    border: isPaid ? "1px solid #d97706" : "1px solid #d6cfc2",
+                                    background: isPaid ? "#fef3c7" : "#f1ede4",
+                                    color: isPaid ? "#92400e" : "#595146",
+                                    cursor: updatingPlanSlug === inv.slug ? "wait" : "pointer",
+                                  }}
+                                >
+                                  <option value="starter">Free · Starter</option>
+                                  <option value="signature">Paid · Signature</option>
+                                  <option value="keepsake">Paid · Keepsake</option>
+                                </select>
+                              </div>
+                            </div>
                           </td>
                           <td>
                             <code className={styles.slugCode}>{inv.slug}</code>
@@ -766,7 +910,11 @@ export default function AdminPage() {
                             <span className={styles.templateBadge}>{inv.template}</span>
                           </td>
                           <td>
-                            <span>{inv.date}</span>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "11px", color: "#595146" }}>
+                              <span><strong>Event:</strong> {inv.date}</span>
+                              <span><strong>Created:</strong> {formatShortDate(inv.createdAt)}</span>
+                              <span><strong>Expires:</strong> {inv.expiresAt ? formatShortDate(inv.expiresAt) : "Never"}</span>
+                            </div>
                           </td>
                           <td>
                             <strong>{inv.views}</strong>{inv.viewsByPlace && Object.keys(inv.viewsByPlace).length > 0 && <small style={{ display: "block", fontSize: "10px", color: "#8c857a" }}>{Object.entries(inv.viewsByPlace).slice(0, 1).map(([p]) => `${p}`).join("")}</small>}

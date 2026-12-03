@@ -268,7 +268,7 @@ function InvitationMock({
   );
 }
 
-function getInitialPendingData(): { form?: FormData; template?: string } | null {
+function getInitialPendingData(): { form?: FormData; template?: string; step?: number } | null {
   if (typeof window === "undefined") return null;
   try {
     const saved = localStorage.getItem("invite7-pending-invitation");
@@ -374,6 +374,20 @@ export default function Home() {
     audio.onended = () => setPreviewPlaying(null);
   }
 
+  function closeWizard() {
+    setShowWizard(false);
+    try {
+      localStorage.removeItem("invite7-pending-invitation");
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (!showWizard || published) return;
+    try {
+      localStorage.setItem("invite7-pending-invitation", JSON.stringify({ form, template, step }));
+    } catch {}
+  }, [showWizard, published, form, template, step]);
+
   useEffect(() => {
     const pending = getInitialPendingData();
     if (pending) {
@@ -381,7 +395,7 @@ export default function Home() {
         if (pending.form) setForm(pending.form);
         if (pending.template) setTemplate(pending.template);
         setShowWizard(true);
-        setStep(4);
+        setStep(typeof pending.step === "number" ? pending.step : 4);
       });
     } else if (typeof window !== "undefined" && (window.location.hash === "#wizard" || window.location.search.includes("create=true"))) {
       queueMicrotask(() => setShowWizard(true));
@@ -404,7 +418,7 @@ export default function Home() {
     // Keyboard navigation (Escape to close wizard)
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setShowWizard(false);
+        closeWizard();
         setMobileMenu(false);
       }
     };
@@ -666,7 +680,7 @@ export default function Home() {
       if (!response.ok) {
         if (response.status === 401) {
           try {
-            localStorage.setItem("invite7-pending-invitation", JSON.stringify({ form, template }));
+            localStorage.setItem("invite7-pending-invitation", JSON.stringify({ form, template, step }));
           } catch {}
           setPublishError("Please sign in before publishing your invitation.");
           router.push("/login?next=/");
@@ -1371,7 +1385,7 @@ export default function Home() {
             <button
               type="button"
               className={styles.closeWizard}
-              onClick={() => setShowWizard(false)}
+              onClick={closeWizard}
               aria-label="Close creation wizard"
             >
               <X size={20} />
@@ -1517,7 +1531,7 @@ export default function Home() {
                 <button
                   type="button"
                   className={styles.secondaryCta}
-                  onClick={() => setShowWizard(false)}
+                  onClick={closeWizard}
                   style={{ marginTop: "24px" }}
                 >
                   Back to TRAXVA
