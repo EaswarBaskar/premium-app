@@ -1915,47 +1915,51 @@ export default function Home() {
                   <div className={styles.previewColumn}>
                     <div className={styles.previewLabel}>
                       <span>LIVE PREVIEW</span>
+                      {step >= 3 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFullPreview(true)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            background: "rgba(180, 148, 91, 0.14)",
+                            border: "1px solid rgba(180, 148, 91, 0.45)",
+                            color: "var(--ink)",
+                            borderRadius: "999px",
+                            padding: "4px 10px",
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Eye size={12} /> Full Interactive Preview
+                        </button>
+                      )}
+                    </div>
+                    <InvitationMock form={form} compact={true} />
+                    {step >= 3 && (
                       <button
                         type="button"
                         onClick={() => setShowFullPreview(true)}
                         style={{
+                          marginTop: "-18px",
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: "5px",
-                          background: "rgba(180, 148, 91, 0.14)",
-                          border: "1px solid rgba(180, 148, 91, 0.45)",
-                          color: "var(--ink)",
-                          borderRadius: "999px",
-                          padding: "4px 10px",
-                          fontSize: "11px",
+                          gap: "6px",
+                          background: "transparent",
+                          border: "none",
+                          color: "var(--terracotta)",
+                          fontSize: "12px",
                           fontWeight: 600,
                           cursor: "pointer",
+                          textDecoration: "underline",
+                          textUnderlineOffset: "3px",
                         }}
                       >
-                        <Eye size={12} /> Full Interactive Preview
+                        <Sparkles size={12} /> Experience {ARCHITECTURE_LAYOUTS.find((a) => a.id === (form.layoutType || "classic"))?.title || "Classic Stationery"} live
                       </button>
-                    </div>
-                    <InvitationMock form={form} compact={true} />
-                    <button
-                      type="button"
-                      onClick={() => setShowFullPreview(true)}
-                      style={{
-                        marginTop: "-18px",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        background: "transparent",
-                        border: "none",
-                        color: "var(--terracotta)",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        textDecoration: "underline",
-                        textUnderlineOffset: "3px",
-                      }}
-                    >
-                      <Sparkles size={12} /> Experience {ARCHITECTURE_LAYOUTS.find((a) => a.id === (form.layoutType || "classic"))?.title || "Classic Stationery"} live
-                    </button>
+                    )}
                   </div>
                 </div>
 
@@ -1973,24 +1977,26 @@ export default function Home() {
                     </p>
                   )}
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                    <button
-                      type="button"
-                      onClick={() => setShowFullPreview(true)}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        background: "transparent",
-                        border: "1px solid var(--line)",
-                        color: "var(--ink)",
-                        padding: "11px 16px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      <Eye size={15} /> Live Preview
-                    </button>
+                    {step >= 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFullPreview(true)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          background: "transparent",
+                          border: "1px solid var(--line)",
+                          color: "var(--ink)",
+                          padding: "11px 16px",
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Eye size={15} /> Live Preview
+                      </button>
+                    )}
                     {step < 4 ? (
                       <button
                         type="button"
@@ -2027,12 +2033,14 @@ export default function Home() {
           role="dialog"
           aria-modal="true"
           aria-label="Full Live Invitation Preview"
+          data-lenis-prevent="true"
           style={{
             position: "fixed",
             inset: 0,
             zIndex: 200,
             background: "#faf7f0",
             overflowY: "auto",
+            overscrollBehavior: "contain",
           }}
         >
           <Suspense fallback={null}>
