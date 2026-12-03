@@ -72,7 +72,13 @@ type AdminData = {
     googleOAuthConfigured: boolean;
     metaWhatsappConfigured: boolean;
     twilioConfigured: boolean;
+    adsenseConfigured?: boolean;
     isProduction: boolean;
+  };
+  adSettings?: {
+    starter: boolean;
+    signature: boolean;
+    keepsake: boolean;
   };
   serverTimestamp: string;
   metrics: {
@@ -236,6 +242,45 @@ export default function AdminPage() {
       return;
     }
     extendInvite(inv.slug, days);
+  }
+
+  async function togglePlanAds(planKey: "starter" | "signature" | "keepsake") {
+    const current = data?.adSettings || { starter: true, signature: false, keepsake: false };
+    const nextValue = !current[planKey];
+    try {
+      const res = await fetch("/api/admin/overview", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_ad_settings",
+          adSettings: { [planKey]: nextValue },
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setData((prev) => (prev ? { ...prev, adSettings: json.adSettings } : prev));
+        setFeedback(`${nextValue ? "Enabled" : "Disabled"} AdSense ads for ${planKey} plan.`);
+      } else {
+        alert("Failed to update ad settings.");
+      }
+    } catch {
+      alert("Failed to update ad settings.");
+    }
+  }
+
+  async function deleteRsvp(rsvpId: string, guestName: string) {
+    if (!window.confirm(`Remove RSVP / wish from "${guestName}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/overview?rsvpId=${encodeURIComponent(rsvpId)}`, { method: "DELETE" });
+      if (res.ok) {
+        setFeedback(`Removed RSVP from "${guestName}".`);
+        loadData(true);
+      } else {
+        alert("Failed to remove RSVP.");
+      }
+    } catch {
+      alert("Failed to remove RSVP.");
+    }
   }
 
   function exportMasterCsv() {
@@ -676,6 +721,14 @@ export default function AdminPage() {
                       <small style={{ color: "#8c857a", fontSize: "10px" }}>
                         {new Date(rsvp.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                       </small>
+                      <button
+                        type="button"
+                        onClick={() => deleteRsvp(rsvp.id, rsvp.name)}
+                        className={`${styles.actionBtn} ${styles.deleteBtn}`}
+                        title="Remove inappropriate wish or spam RSVP"
+                      >
+                        <Trash2 size={11} /> Remove
+                      </button>
                     </div>
                   </div>
                 ))
@@ -816,27 +869,74 @@ export default function AdminPage() {
             </div>
 
             <div className={styles.settingBox}>
-              <h3>Monetization & Plans Control</h3>
+              <h3>Monetization &amp; AdSense Plan Controls</h3>
+              <p style={{ fontSize: "12px", color: "#6e675d", lineHeight: "1.5", marginBottom: "14px" }}>
+                Enable or disable Google AdSense units by invitation plan. White-label, demo, expired, and thin-content pages never show ads.
+              </p>
+              <div className={styles.checkItem}>
+                <div>
+                  <strong>Google AdSense Script &amp; Slot</strong>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>
+                    <code>NEXT_PUBLIC_ADSENSE_CLIENT_ID</code> &amp; <code>INVITE_SLOT_ID</code> · <Link href="/ads.txt" target="_blank" style={{ color: "#a7553f", textDecoration: "underline" }}>/ads.txt</Link>
+                  </div>
+                </div>
+                <span className={data?.envHealth?.adsenseConfigured ? styles.checkOk : styles.checkWarn}>
+                  {data?.envHealth?.adsenseConfigured ? "Configured" : "Env Vars Not Set"}
+                </span>
+              </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Starter Plan (₹0)</strong>
                   <div style={{ fontSize: "11px", color: "#8c857a" }}>Free 3-day validity, basic templates</div>
                 </div>
-                <span className={styles.checkOk}>Active</span>
+                <button
+                  type="button"
+                  onClick={() => togglePlanAds("starter")}
+                  className={styles.actionBtn}
+                  style={{
+                    background: data?.adSettings?.starter ?? true ? "#263b33" : "#efece6",
+                    color: data?.adSettings?.starter ?? true ? "#fff" : "#544f49",
+                    padding: "6px 12px",
+                  }}
+                >
+                  {data?.adSettings?.starter ?? true ? "Ads Enabled" : "Ads Disabled"}
+                </button>
               </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Signature Plan (₹199)</strong>
                   <div style={{ fontSize: "11px", color: "#8c857a" }}>7-day validity, RSVP analytics</div>
                 </div>
-                <span className={styles.checkWarn}>Coming Soon</span>
+                <button
+                  type="button"
+                  onClick={() => togglePlanAds("signature")}
+                  className={styles.actionBtn}
+                  style={{
+                    background: data?.adSettings?.signature ? "#263b33" : "#efece6",
+                    color: data?.adSettings?.signature ? "#fff" : "#544f49",
+                    padding: "6px 12px",
+                  }}
+                >
+                  {data?.adSettings?.signature ? "Ads Enabled" : "Ads Disabled"}
+                </button>
               </div>
               <div className={styles.checkItem}>
                 <div>
                   <strong>Keepsake Plan (₹399)</strong>
                   <div style={{ fontSize: "11px", color: "#8c857a" }}>Forever archive, custom domain</div>
                 </div>
-                <span className={styles.checkWarn}>Coming Soon</span>
+                <button
+                  type="button"
+                  onClick={() => togglePlanAds("keepsake")}
+                  className={styles.actionBtn}
+                  style={{
+                    background: data?.adSettings?.keepsake ? "#263b33" : "#efece6",
+                    color: data?.adSettings?.keepsake ? "#fff" : "#544f49",
+                    padding: "6px 12px",
+                  }}
+                >
+                  {data?.adSettings?.keepsake ? "Ads Enabled" : "Ads Disabled"}
+                </button>
               </div>
             </div>
           </div>

@@ -10,6 +10,7 @@ export interface EnvHealth {
   googleOAuthConfigured: boolean;
   metaWhatsappConfigured: boolean;
   twilioConfigured: boolean;
+  adsenseConfigured: boolean;
   isProduction: boolean;
 }
 
@@ -59,6 +60,10 @@ export function getEnvironmentHealth(): EnvHealth {
     googleOAuthConfigured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     metaWhatsappConfigured: Boolean(process.env.META_WHATSAPP_TOKEN && process.env.META_WHATSAPP_PHONE_ID),
     twilioConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN),
+    adsenseConfigured: Boolean(
+      process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() &&
+      process.env.NEXT_PUBLIC_ADSENSE_INVITE_SLOT_ID?.trim()
+    ),
     isProduction: process.env.NODE_ENV === "production",
   };
 }

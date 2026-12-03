@@ -36,7 +36,7 @@ export default function PrivacyPage() {
             Your celebration privacy matters to us.
           </h1>
           <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "24px" }}>
-            Last updated: November 2026. TRAXVA (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;) is a digital invitation product by Eantrax. We take the privacy of hosts and guests seriously.
+            Last updated: December 2026. TRAXVA (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;) is a digital invitation product by Eantrax. We take the privacy of hosts and guests seriously.
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
@@ -60,14 +60,44 @@ export default function PrivacyPage() {
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
-            3. Data Security
+            3. Advertising &amp; Cookies (Google AdSense)
+          </h2>
+          <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "16px" }}>
+            Eligible free-tier (&quot;Starter&quot;) invitation pages may display advertisements served by Google AdSense. Paid invitations (&quot;Signature&quot; and &quot;Keepsake&quot; plans) and white-label invitations do not display third-party advertisements.
+          </p>
+          <ul style={{ paddingLeft: "20px", color: "#544f49", lineHeight: "1.8", marginBottom: "24px" }}>
+            <li>
+              Third-party vendors, including Google, use cookies to serve ads based on a visitor&apos;s prior visits to this website or other websites.
+            </li>
+            <li>
+              Google&apos;s use of advertising cookies enables it and its partners to serve ads to guests based on their visit to our site and/or other sites on the Internet.
+            </li>
+            <li>
+              Guests may opt out of personalized advertising by visiting{" "}
+              <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style={{ color: "#a7553f", textDecoration: "underline" }}>
+                Google Ads Settings
+              </a>{" "}
+              or{" "}
+              <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style={{ color: "#a7553f", textDecoration: "underline" }}>
+                aboutads.info
+              </a>
+              . You can also learn more in{" "}
+              <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" style={{ color: "#a7553f", textDecoration: "underline" }}>
+                Google&apos;s Partner Sites Policy
+              </a>
+              .
+            </li>
+          </ul>
+
+          <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
+            4. Data Security
           </h2>
           <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "24px" }}>
             All transmissions are protected with 256-bit SSL encryption (HTTPS). Passwords and administrative sessions are stored securely using Supabase authentication infrastructure.
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
-            4. Contact
+            5. Contact
           </h2>
           <p style={{ color: "#544f49", lineHeight: "1.7" }}>
             Questions regarding this policy can be directed to <a href="mailto:support@traxva.in" style={{ color: "#a7553f", textDecoration: "underline" }}>support@traxva.in</a> or through Eantrax at <a href="https://eantrax.com" target="_blank" rel="noopener noreferrer" style={{ color: "#a7553f", textDecoration: "underline" }}>eantrax.com</a>.

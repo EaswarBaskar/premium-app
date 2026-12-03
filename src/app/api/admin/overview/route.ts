@@ -5,6 +5,7 @@ import { verifyAdminAuth } from "@/lib/admin-auth";
 import { getEnvironmentHealth } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeSlug } from "@/lib/sanitize";
+import { sanitizeAdPlanSettings, type AdPlanSettings } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
@@ -172,6 +173,7 @@ export async function GET(request: Request) {
     databaseHost: process.env.NEXT_PUBLIC_SUPABASE_URL || "Local DB",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
     envHealth: getEnvironmentHealth(),
+    adSettings: localStore.getAdSettings(),
     serverTimestamp: new Date().toISOString(),
     metrics: {
       totalInvitations: invitations.length,
@@ -201,6 +203,18 @@ export async function DELETE(request: Request) {
   const isAuthed = await verifyAdminAuth(request);
   if (!isAuthed) return NextResponse.json({ error: "Unauthorized. Admin passcode required." }, { status: 401, headers: rateLimit.headers });
   const { searchParams } = new URL(request.url);
+  const rsvpId = searchParams.get("rsvpId")?.trim();
+  if (rsvpId) {
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      try {
+        await supabase.from("rsvps").delete().eq("id", rsvpId);
+      } catch {}
+    }
+    localStore.deleteRsvp(rsvpId);
+    return NextResponse.json({ success: true }, { headers: rateLimit.headers });
+  }
+
   const rawSlug = searchParams.get("slug");
   const slug = rawSlug ? sanitizeSlug(rawSlug) : null;
   if (!slug) return NextResponse.json({ error: "Slug required." }, { status: 400, headers: rateLimit.headers });
@@ -234,8 +248,24 @@ export async function PATCH(request: Request) {
 
   const isAuthed = await verifyAdminAuth(request);
   if (!isAuthed) return NextResponse.json({ error: "Unauthorized. Admin passcode required." }, { status: 401, headers: rateLimit.headers });
-  const body = (await request.json().catch(() => ({}))) as { slug?: string; action?: string; extraDays?: number };
+  const body = (await request.json().catch(() => ({}))) as {
+    slug?: string;
+    action?: string;
+    extraDays?: number;
+    adSettings?: Partial<AdPlanSettings>;
+  };
   const { slug: rawSlug, action = "extend", extraDays = 7 } = body;
+
+  if (action === "update_ad_settings") {
+    const current = localStore.getAdSettings();
+    const nextSettings = sanitizeAdPlanSettings({
+      ...current,
+      ...(body.adSettings || {}),
+    });
+    const saved = localStore.saveAdSettings(nextSettings);
+    return NextResponse.json({ success: true, adSettings: saved }, { headers: rateLimit.headers });
+  }
+
   const slug = rawSlug ? sanitizeSlug(rawSlug) : null;
   if (!slug) return NextResponse.json({ error: "Slug required." }, { status: 400, headers: rateLimit.headers });
 

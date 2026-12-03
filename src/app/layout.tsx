@@ -15,6 +15,7 @@ export const viewport: Viewport = {
 };
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://traxva.in";
+const adsenseClientId = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "").trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -116,6 +117,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${dmSans.variable} ${playfair.variable}`}>
       <head>
+        {adsenseClientId && (
+          <meta name="google-adsense-account" content={adsenseClientId} />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

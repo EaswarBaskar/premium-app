@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { invitationToClient } from "@/lib/invitations";
 import { localStore } from "@/lib/local-store";
+import { hasSubstantiveInviteContent, isDemoInviteSlug, isInviteExpired, resolveInviteAdsAllowed } from "@/lib/ads";
 import InviteClient, { Invite, Wish } from "./InviteClient";
 
 const DEMO_INVITE: Invite = {
@@ -123,9 +124,13 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const venuePart = invite.venue ? ` at ${invite.venue}` : "";
   const description = `You're invited to ${name}'s ${invite.eventType} on ${dateLabel(invite.date)}${venuePart}. View schedule, Google Maps & RSVP.`;
   const ogImageUrl = `/invite/${slug}/opengraph-image`;
+  const expired = isInviteExpired(invite.expiresAt);
+  const isThinContent = !isDemoInviteSlug(slug) && !hasSubstantiveInviteContent(invite);
+
   return {
     title,
     description,
+    ...(expired || isThinContent ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       title,
       description,
@@ -194,5 +199,8 @@ export default async function InvitationPage({
   const invite = await getInvite(slug, sp.theme);
   if (!invite) notFound();
   const wishes = await getWishes(slug, invite.id);
-  return <InviteClient invite={invite} slug={slug.toLowerCase()} initialWishes={wishes} />;
+  const adSettings = localStore.getAdSettings();
+  const adsAllowed = resolveInviteAdsAllowed(invite, slug, adSettings);
+
+  return <InviteClient invite={invite} slug={slug.toLowerCase()} initialWishes={wishes} adsAllowed={adsAllowed} />;
 }

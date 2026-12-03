@@ -19,6 +19,7 @@ import CartoonCaricatureLayout from "@/components/layouts/CartoonCaricatureLayou
 import RoyalScrollLayout from "@/components/layouts/RoyalScrollLayout";
 import MagazineEditorialLayout from "@/components/layouts/MagazineEditorialLayout";
 import ExportStudioModal from "@/components/ExportStudioModal";
+import InviteAdBanner from "@/components/InviteAdBanner";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { resolveThemeKey } from "@/lib/templatePresets";
 
@@ -86,7 +87,17 @@ function formatWishDate(dateStr?: string) {
 }
 function calendarValue(value: Date) { return value.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, ""); }
 
-export default function InviteClient({ invite, slug, initialWishes = [] }: { invite: Invite; slug: string; initialWishes?: Wish[] }) {
+export default function InviteClient({
+  invite,
+  slug,
+  initialWishes = [],
+  adsAllowed,
+}: {
+  invite: Invite;
+  slug: string;
+  initialWishes?: Wish[];
+  adsAllowed?: boolean;
+}) {
   const searchParams = useSearchParams();
   const guestName = (searchParams.get("guest") || searchParams.get("g") || "").trim();
   const paramTheme = searchParams.get("theme")?.trim() || "";
@@ -724,6 +735,14 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
           </div>
         </div>
       </section>
+    )}
+    {!showCover && (
+      <InviteAdBanner
+        plan={invite.plan}
+        whiteLabel={invite.whiteLabel}
+        slug={slug}
+        adsAllowed={adsAllowed}
+      />
     )}
     <div className={styles.inviteFooter}>
       <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>

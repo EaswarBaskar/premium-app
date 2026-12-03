@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { InvitationRecord } from "./invitations";
+import { DEFAULT_AD_PLAN_SETTINGS, sanitizeAdPlanSettings, type AdPlanSettings } from "./ads";
 
 export type LocalRsvp = {
   id: string;
@@ -25,6 +26,7 @@ export type ExtendedInvitationRecord = InvitationRecord & {
 type LocalDb = {
   invitations: Record<string, ExtendedInvitationRecord>;
   rsvps: LocalRsvp[];
+  adSettings?: AdPlanSettings;
 };
 
 const DB_FILE = path.join(process.cwd(), ".local-db.json");
@@ -165,5 +167,18 @@ export const localStore = {
     }
     saveDb(db);
     return newExpiry;
+  },
+
+  getAdSettings(): AdPlanSettings {
+    const db = loadDb();
+    return db.adSettings ? sanitizeAdPlanSettings(db.adSettings) : { ...DEFAULT_AD_PLAN_SETTINGS };
+  },
+
+  saveAdSettings(settings: AdPlanSettings): AdPlanSettings {
+    const db = loadDb();
+    const sanitized = sanitizeAdPlanSettings(settings);
+    db.adSettings = sanitized;
+    saveDb(db);
+    return sanitized;
   },
 };
