@@ -27,8 +27,10 @@ import {
   Menu,
   MessageCircle,
   Play,
+  Plus,
   Sparkles,
   Share2,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -37,6 +39,7 @@ import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabas
 import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
+import WizardLivePreview from "@/components/WizardLivePreview";
 import { compressImageForUpload } from "@/lib/compress-image";
 import {
   BIRTHDAY_TEMPLATES,
@@ -305,6 +308,40 @@ export default function Home() {
   }, [form.date]);
   const isMoreThanThreeDaysAway = daysUntilEvent !== null && daysUntilEvent > 3;
 
+  const isClassicArchitecture =
+    (form.layoutType || "classic").toLowerCase().replace(/[^a-z]/g, "") === "classic";
+
+  const livePreviewInvite = useMemo(
+    () => ({
+      slug: "live-preview",
+      eventType: form.eventType,
+      firstName: form.firstName.trim() || "First Name",
+      secondName: form.eventType === "Birthday" ? "" : form.secondName.trim() || "Partner Name",
+      age: form.age,
+      date: form.date || "2026-11-28",
+      time: form.time || "19:00",
+      venue: form.venue.trim() || "Venue / Destination",
+      address: form.address.trim(),
+      maps: form.maps.trim(),
+      message:
+        form.message.trim() ||
+        "Together with our families, we joyfully invite you to celebrate with us.",
+      contact: form.contact.trim(),
+      template: form.template || template || "Elegant Gold",
+      plan,
+      coverPhotoUrl: form.coverPhotoUrl,
+      galleryUrls: form.galleryUrls,
+      events: form.events,
+      dressCode: form.dressCode,
+      travelInfo: form.travelInfo,
+      musicUrl: form.musicUrl,
+      shagunUpi: form.shagunUpi,
+      registryUrl: form.registryUrl,
+      layoutType: form.layoutType || "classic",
+    }),
+    [form, template, plan]
+  );
+
   useEffect(() => {
     if (!showWizard && !showFullPreview) return;
     const prevHtmlOverflow = document.documentElement.style.overflow;
@@ -418,22 +455,60 @@ export default function Home() {
       const next: FormData = { ...current, template: newTemplate };
       if (applyPresetDefaults && preset) {
         next.layoutType = preset.defaultLayout;
-        if (!current.message.trim()) {
-          next.message = preset.defaultMessage;
-        }
-        if (current.events.length === 0) {
-          next.events = mapPresetEvents(preset.defaultEvents, current);
-        }
       }
       return next;
     });
   }
 
   function applySubPreset(sub: CulturalSubPreset) {
+    if (
+      (form.events.length > 0 || form.message.trim().length > 0) &&
+      !window.confirm(
+        `Replace your current events and invitation note with the "${sub.label}" sample rituals?`
+      )
+    ) {
+      return;
+    }
     setForm((current) => ({
       ...current,
       message: sub.defaultMessage,
       events: mapPresetEvents(sub.defaultEvents, current),
+    }));
+  }
+
+  function addEvent() {
+    setPublishError("");
+    setForm((current) => {
+      if (current.events.length >= 10) return current;
+      return {
+        ...current,
+        events: [
+          ...current.events,
+          { name: "", date: "", time: "", venue: "", address: "" },
+        ],
+      };
+    });
+  }
+
+  function updateEvent(
+    index: number,
+    key: "name" | "date" | "time" | "venue" | "address",
+    value: string
+  ) {
+    setPublishError("");
+    setForm((current) => ({
+      ...current,
+      events: current.events.map((ev, i) =>
+        i === index ? { ...ev, [key]: value } : ev
+      ),
+    }));
+  }
+
+  function removeEvent(index: number) {
+    setPublishError("");
+    setForm((current) => ({
+      ...current,
+      events: current.events.filter((_, i) => i !== index),
     }));
   }
 
@@ -495,6 +570,15 @@ export default function Home() {
           "UPI ID format is invalid (e.g. host@okhdfcbank or 9876543210@paytm)."
         );
         return false;
+      }
+      for (let i = 0; i < form.events.length; i += 1) {
+        const ev = form.events[i];
+        if (!ev.name.trim() || !ev.date || !ev.time || !ev.venue.trim()) {
+          setPublishError(
+            `Please complete the name, date, time, and venue for Event #${i + 1} (or remove it).`
+          );
+          return false;
+        }
       }
       setPublishError("");
       return true;
@@ -1635,6 +1719,94 @@ export default function Home() {
                             />
                           </label>
 
+                          <div className={styles.eventsBox}>
+                            <div className={styles.eventsHeader}>
+                              <div>
+                                <strong>Celebration Events &amp; Schedule (Optional)</strong>
+                                <small>Add each ceremony (e.g. Haldi, Muhurtham, Reception) with its own date, time &amp; place.</small>
+                              </div>
+                              <button
+                                type="button"
+                                className={styles.addEventBtn}
+                                onClick={addEvent}
+                                disabled={form.events.length >= 10}
+                              >
+                                <Plus size={14} /> Add Event
+                              </button>
+                            </div>
+
+                            {form.events.length === 0 ? (
+                              <p className={styles.eventsEmptyHint}>
+                                No extra events added yet. Click &ldquo;Add Event&rdquo; if your celebration has multiple ceremonies.
+                              </p>
+                            ) : (
+                              <div className={styles.eventsList}>
+                                {form.events.map((ev, index) => (
+                                  <div key={index} className={styles.eventItemCard}>
+                                    <div className={styles.eventItemTop}>
+                                      <span>Event #{index + 1}</span>
+                                      <button
+                                        type="button"
+                                        className={styles.removeEventBtn}
+                                        onClick={() => removeEvent(index)}
+                                        aria-label={`Remove Event #${index + 1}`}
+                                      >
+                                        <Trash2 size={13} /> Remove
+                                      </button>
+                                    </div>
+                                    <div className={styles.eventItemGrid}>
+                                      <label className={styles.fullField}>
+                                        Event name *
+                                        <input
+                                          maxLength={80}
+                                          value={ev.name}
+                                          onChange={(e) => updateEvent(index, "name", e.target.value)}
+                                          placeholder="e.g. Haldi, Shubha Muhurtham, Reception"
+                                        />
+                                      </label>
+                                      <label>
+                                        Date *
+                                        <input
+                                          type="date"
+                                          min={MIN_DATE_STR}
+                                          max={MAX_DATE_STR}
+                                          value={ev.date}
+                                          onChange={(e) => updateEvent(index, "date", e.target.value)}
+                                        />
+                                      </label>
+                                      <label>
+                                        Time *
+                                        <input
+                                          type="time"
+                                          value={ev.time}
+                                          onChange={(e) => updateEvent(index, "time", e.target.value)}
+                                        />
+                                      </label>
+                                      <label className={styles.fullField}>
+                                        Venue / Place *
+                                        <input
+                                          maxLength={150}
+                                          value={ev.venue}
+                                          onChange={(e) => updateEvent(index, "venue", e.target.value)}
+                                          placeholder="e.g. Shanthi Mahal"
+                                        />
+                                      </label>
+                                      <label className={styles.fullField}>
+                                        Address / City <span>(optional)</span>
+                                        <input
+                                          maxLength={200}
+                                          value={ev.address}
+                                          onChange={(e) => updateEvent(index, "address", e.target.value)}
+                                          placeholder="e.g. Anna Nagar, Chennai"
+                                        />
+                                      </label>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
                           <div className={styles.shagunBox}>
                             <div className={styles.shagunHeader}>
                               <Gift size={16} /> <strong>Digital Shagun &amp; Gift Registry (Optional)</strong>
@@ -1939,13 +2111,20 @@ export default function Home() {
                         </button>
                       )}
                     </div>
-                    <InvitationMock form={form} compact={true} />
+                    {isClassicArchitecture ? (
+                      <InvitationMock form={form} compact={true} />
+                    ) : (
+                      <WizardLivePreview
+                        invite={livePreviewInvite}
+                        onOpenFullPreview={() => setShowFullPreview(true)}
+                      />
+                    )}
                     {step >= 3 && (
                       <button
                         type="button"
                         onClick={() => setShowFullPreview(true)}
                         style={{
-                          marginTop: "-18px",
+                          marginTop: isClassicArchitecture ? "-18px" : "0",
                           display: "inline-flex",
                           alignItems: "center",
                           gap: "6px",
@@ -2050,33 +2229,7 @@ export default function Home() {
               slug="live-preview"
               previewMode={true}
               onClosePreview={() => setShowFullPreview(false)}
-              invite={{
-                slug: "live-preview",
-                eventType: form.eventType,
-                firstName: form.firstName.trim() || "First Name",
-                secondName: form.eventType === "Birthday" ? "" : form.secondName.trim() || "Partner Name",
-                age: form.age,
-                date: form.date || "2026-11-28",
-                time: form.time || "19:00",
-                venue: form.venue.trim() || "Venue / Destination",
-                address: form.address.trim(),
-                maps: form.maps.trim(),
-                message:
-                  form.message.trim() ||
-                  "Together with our families, we joyfully invite you to celebrate with us.",
-                contact: form.contact.trim(),
-                template: form.template || template || "Elegant Gold",
-                plan,
-                coverPhotoUrl: form.coverPhotoUrl,
-                galleryUrls: form.galleryUrls,
-                events: form.events,
-                dressCode: form.dressCode,
-                travelInfo: form.travelInfo,
-                musicUrl: form.musicUrl,
-                shagunUpi: form.shagunUpi,
-                registryUrl: form.registryUrl,
-                layoutType: form.layoutType || "classic",
-              }}
+              invite={livePreviewInvite}
             />
           </Suspense>
         </div>
