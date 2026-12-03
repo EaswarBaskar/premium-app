@@ -117,6 +117,29 @@ export default function Dashboard() {
   const [drawerGuest, setDrawerGuest] = useState<Guest | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  const anyModalOpen =
+    showAdd ||
+    showCheckIn ||
+    Boolean(pendingRemoval) ||
+    showEventForm ||
+    showBroadcast ||
+    showEditContact ||
+    showEditDetails ||
+    showEditEmail ||
+    isDrawerOpen;
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [anyModalOpen]);
+
   // 1. Auth Initialization
   useEffect(() => {
     try {
@@ -950,7 +973,7 @@ function formatWaNumber(phone: string) {
 
       {/* Add Guest Modal */}
       {showAdd && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <form className={styles.addModal} onSubmit={addGuest}>
             <button type="button" className={styles.modalClose} onClick={() => setShowAdd(false)}>
               <X size={18} />
@@ -1002,7 +1025,7 @@ function formatWaNumber(phone: string) {
 
       {/* Check In Modal */}
       {showCheckIn && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <div className={styles.addModal}>
             <button className={styles.modalClose} onClick={() => setShowCheckIn(false)}><X size={18} /></button>
             <div className={styles.kicker}>VENUE CHECK-IN</div>
@@ -1023,7 +1046,7 @@ function formatWaNumber(phone: string) {
 
       {/* Remove Guest Confirmation */}
       {pendingRemoval && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <div className={styles.addModal} role="dialog" aria-modal="true" aria-labelledby="remove-guest-title">
             <button className={styles.modalClose} onClick={() => setPendingRemoval(null)}><X size={18} /></button>
             <div className={styles.kicker}>REMOVE GUEST</div>
@@ -1039,7 +1062,7 @@ function formatWaNumber(phone: string) {
 
       {/* Add Schedule Event Modal */}
       {showEventForm && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <form className={styles.addModal} onSubmit={addEvent} role="dialog" aria-modal="true" aria-labelledby="event-form-title">
             <button type="button" className={styles.modalClose} onClick={() => setShowEventForm(false)}><X size={18} /></button>
             <div className={styles.kicker}>SCHEDULE</div>
@@ -1059,7 +1082,7 @@ function formatWaNumber(phone: string) {
 
       {/* Edit Host Contact Modal */}
       {showEditContact && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <form
             className={styles.addModal}
             onSubmit={async (e) => {
@@ -1111,8 +1134,8 @@ function formatWaNumber(phone: string) {
 
       {/* Edit Invitation Details Modal */}
       {showEditDetails && (
-        <div className={styles.modalBackdrop}>
-          <form className={`${styles.addModal} ${styles.editModalWide}`} onSubmit={saveInvitationDetails}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
+          <form className={`${styles.addModal} ${styles.editModalWide}`} data-lenis-prevent onSubmit={saveInvitationDetails}>
             <button type="button" className={styles.modalClose} onClick={() => setShowEditDetails(false)}>
               <X size={18} />
             </button>
@@ -1267,7 +1290,7 @@ function formatWaNumber(phone: string) {
 
       {/* Update Account Email Modal */}
       {showEditEmail && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <form className={styles.addModal} onSubmit={saveAccountEmail}>
             <button type="button" className={styles.modalClose} onClick={() => setShowEditEmail(false)}>
               <X size={18} />
@@ -1300,7 +1323,7 @@ function formatWaNumber(phone: string) {
 
       {/* WhatsApp Broadcast Suite Modal */}
       {showBroadcast && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalBackdrop} data-lenis-prevent>
           <div className={styles.broadcastModal}>
             <button type="button" className={styles.modalClose} onClick={() => setShowBroadcast(false)}>
               <X size={18} />

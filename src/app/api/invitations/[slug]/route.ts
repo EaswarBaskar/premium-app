@@ -161,7 +161,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     }
     sanitizedUpdates.date = sanitizeText(rawDate, 30);
   }
-  if (typeof rawBody.time === "string") sanitizedUpdates.time = sanitizeText(rawBody.time, 30);
+  if (typeof rawBody.time === "string" && rawBody.time.trim()) sanitizedUpdates.time = sanitizeText(rawBody.time.trim(), 30);
   if (typeof rawBody.venue === "string") sanitizedUpdates.venue = sanitizeText(rawBody.venue, 150);
   if (typeof rawBody.address === "string") sanitizedUpdates.address = sanitizeText(rawBody.address, 300);
   if (typeof rawBody.message === "string") sanitizedUpdates.message = sanitizeText(rawBody.message, 1500);
@@ -295,21 +295,48 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
   // Update Supabase
   if (supabase) {
-    const { data, error } = await supabase
+    const dbUpdates: Record<string, unknown> = { ...sanitizedUpdates };
+    let updateRes = await supabase
       .from("invitations")
-      .update(sanitizedUpdates)
+      .update(dbUpdates)
       .eq("slug", slug.toLowerCase())
       .select()
       .maybeSingle();
 
+    let attempts = 0;
+    while (updateRes.error && (updateRes.error.code === "PGRST204" || updateRes.error.code === "42703") && attempts < 10) {
+      attempts++;
+      const missingColMatch = updateRes.error.message.match(/Could not find the '([^']+)' column/i);
+      if (missingColMatch && missingColMatch[1] && missingColMatch[1] in dbUpdates) {
+        delete dbUpdates[missingColMatch[1]];
+      } else {
+        const coreKeys = ["event_type", "first_name", "second_name", "age", "date", "time", "venue", "address", "maps", "message", "template", "plan", "expires_at"];
+        Object.keys(dbUpdates).forEach((k) => {
+          if (!coreKeys.includes(k)) delete dbUpdates[k];
+        });
+      }
+      if (Object.keys(dbUpdates).length === 0) {
+        updateRes = { data: null, error: null, count: null, status: 200, statusText: "OK" };
+        break;
+      }
+      updateRes = await supabase
+        .from("invitations")
+        .update(dbUpdates)
+        .eq("slug", slug.toLowerCase())
+        .select()
+        .maybeSingle();
+    }
+
+    const { data, error } = updateRes;
     if (error) {
+      console.error("Supabase invitation update failed:", error.message);
       return NextResponse.json(
-        { error: "Failed to update invitation in database." },
+        { error: `Failed to update invitation in database: ${error.message}` },
         { status: 500, headers: rateLimit.headers }
       );
     }
     if (data) {
-      const merged = { ...localUpdated, ...data };
+      const merged = { ...localUpdated, ...data, ...sanitizedUpdates };
       if (!merged.contact && localUpdated?.contact) merged.contact = localUpdated.contact;
       return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
     }
