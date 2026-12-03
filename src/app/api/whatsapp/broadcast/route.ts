@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
-import { canAccessInvitation } from "@/lib/auth-guards";
+import { canAccessInvitation, resolveAllowedPlan } from "@/lib/auth-guards";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizePhone, sanitizeSlug, sanitizeText } from "@/lib/sanitize";
 
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     if (!isAdmin && user) {
       const { data: inv } = await supabase
         .from("invitations")
-        .select("owner_id")
+        .select("owner_id, plan")
         .eq("slug", slug.toLowerCase())
         .maybeSingle();
 
@@ -83,8 +83,17 @@ export async function POST(request: Request) {
           { status: 403, headers: rateLimit.headers }
         );
       }
+      if (resolveAllowedPlan(inv.plan, true) === "starter") {
+        return NextResponse.json(
+          { error: "WhatsApp broadcast is available on paid plans." },
+          { status: 403, headers: rateLimit.headers }
+        );
+      }
     }
   } else {
+    if (!isAdmin && process.env.NODE_ENV === "production") {
+      return NextResponse.json({ error: "Service unavailable." }, { status: 503, headers: rateLimit.headers });
+    }
     // In local demo mode: verify slug exists in localStore
     const local = localStore.getInvitationBySlug(slug);
     if (!local) {

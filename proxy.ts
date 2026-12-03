@@ -82,8 +82,13 @@ export async function proxy(request: NextRequest) {
     if (host && !isPlatformHost(host)) {
       try {
         const resolveUrl = new URL(`/api/domains/resolve?host=${encodeURIComponent(host)}`, request.nextUrl.origin);
+        const resolveHeaders: Record<string, string> = { "x-internal-resolve": "1" };
+        const forwardedFor = request.headers.get("x-forwarded-for");
+        const realIp = request.headers.get("x-real-ip");
+        if (forwardedFor) resolveHeaders["x-forwarded-for"] = forwardedFor;
+        if (realIp) resolveHeaders["x-real-ip"] = realIp;
         const resolveRes = await fetch(resolveUrl.toString(), {
-          headers: { "x-internal-resolve": "1" },
+          headers: resolveHeaders,
           next: { revalidate: 60 },
         });
         if (resolveRes.ok) {
@@ -107,7 +112,8 @@ export async function proxy(request: NextRequest) {
     !["GET", "HEAD", "OPTIONS"].includes(request.method)
   ) {
     const origin = request.headers.get("origin");
-    const host = request.headers.get("host");
+    const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const host = rawHost ? rawHost.split(",")[0].trim() : null;
     if (origin && host && !isAllowedOrigin(origin, host)) {
       return applySecurityHeaders(
         NextResponse.json(

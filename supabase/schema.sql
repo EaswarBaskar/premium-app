@@ -45,6 +45,7 @@ create index if not exists invitations_created_at_idx on public.invitations (cre
 create index if not exists invitations_expires_at_idx on public.invitations (expires_at);
 create index if not exists invitations_template_idx on public.invitations (template);
 create index if not exists invitations_plan_idx on public.invitations (plan);
+create index if not exists invitations_owner_id_idx on public.invitations (owner_id);
 create index if not exists rsvps_invitation_response_idx on public.rsvps (invitation_id, response);
 create index if not exists rsvps_created_at_idx on public.rsvps (created_at desc);
 
@@ -142,12 +143,15 @@ create table if not exists public.app_settings (
 );
 
 alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+grant all on public.app_settings to service_role;
 
 -- Atomic view & place-counter increment RPC to prevent lost updates under concurrency
 create or replace function public.increment_invitation_views(p_slug text, p_place text default 'India')
 returns void
 language plpgsql
 security definer
+set search_path = public
 as $$
 declare
   v_place text := coalesce(nullif(trim(p_place), ''), 'India');

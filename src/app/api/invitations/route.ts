@@ -116,6 +116,12 @@ export async function POST(request: Request) {
   const age = body.age ? sanitizeText(body.age, 20) : null;
   const date = sanitizeText(rawDate, 30);
   const time = sanitizeText(rawTime, 30);
+  if (!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(time)) {
+    return NextResponse.json(
+      { error: "Time must be in valid 24-hour HH:MM format." },
+      { status: 400, headers: rateLimit.headers }
+    );
+  }
   const venue = sanitizeText(rawVenue, 150);
   const eventType = sanitizeText(body.eventType || "Wedding", 50);
   const address = sanitizeText(body.address || "", 300);

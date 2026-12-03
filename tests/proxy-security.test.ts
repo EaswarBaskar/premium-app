@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import { createAdminSessionToken } from "../src/lib/admin-token.ts";
 import { isAllowedOrigin, verifyAdminSessionEdge } from "../src/lib/proxy-security.ts";
 
-test("isAllowedOrigin blocks domain spoofing like localhost.attacker.com", () => {
-  assert.equal(isAllowedOrigin("https://example.com", "example.com"), true);
-  assert.equal(isAllowedOrigin("http://localhost:3000", "localhost:3000"), true);
-  assert.equal(isAllowedOrigin("http://127.0.0.1:3000", "example.com"), true);
-  assert.equal(isAllowedOrigin("https://localhost.attacker.com", "example.com"), false);
-  assert.equal(isAllowedOrigin("https://127.0.0.1.attacker.com", "example.com"), false);
-  assert.equal(isAllowedOrigin("not-a-url", "example.com"), false);
+test("isAllowedOrigin blocks domain spoofing and localhost in production", () => {
+  assert.equal(isAllowedOrigin("https://example.com", "example.com", true), true);
+  assert.equal(isAllowedOrigin("http://localhost:3000", "localhost:3000", true), true);
+  assert.equal(isAllowedOrigin("http://127.0.0.1:3000", "example.com", false), true);
+  assert.equal(isAllowedOrigin("http://127.0.0.1:3000", "example.com", true), false);
+  assert.equal(isAllowedOrigin("http://localhost:3000", "example.com", true), false);
+  assert.equal(isAllowedOrigin("https://localhost.attacker.com", "example.com", false), false);
+  assert.equal(isAllowedOrigin("https://127.0.0.1.attacker.com", "example.com", false), false);
+  assert.equal(isAllowedOrigin("not-a-url", "example.com", false), false);
 });
 
 test("verifyAdminSessionEdge verifies real HMAC signature and rejects shape-valid fake tokens", async () => {

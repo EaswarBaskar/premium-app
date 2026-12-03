@@ -234,7 +234,7 @@ export async function storeMediaAsset(params: {
 
   // 2. Fall back to Supabase Storage (with optional CDN domain rewrite)
   const supabase = getSupabaseAdmin();
-  if (supabase && ownerId) {
+  if (supabase) {
     const { error } = await supabase.storage
       .from("invitation-assets")
       .upload(key, buffer, {

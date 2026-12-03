@@ -417,12 +417,29 @@ export async function GET(request: Request) {
     const [allInvMetricsRes, allRsvpMetricsRes] = await Promise.all([
       supabase.from("invitations").select("id, slug, template, plan, views, views_by_place, expires_at"),
       supabase.from("rsvps").select("id, invitation_id, response"),
+    supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "ad_settings")
+      .maybeSingle(),
     ]);
     metrics = computeMetricsFromMemory(
       (allInvMetricsRes.data || []) as RawAdminInvitation[],
       (allRsvpMetricsRes.data || []) as RawAdminRsvp[]
     );
   }
+
+  let adSettings = localStore.getAdSettings();
+  try {
+    const { data: adRow } = await supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "ad_settings")
+      .maybeSingle();
+    if (adRow?.value) {
+      adSettings = sanitizeAdPlanSettings(adRow.value);
+    }
+  } catch {}
 
   // Detect un-synced localStore records
   const localInvs = localStore.getAllInvitations() as ExtendedInvitationRecord[];
@@ -452,7 +469,7 @@ export async function GET(request: Request) {
     databaseHost: process.env.NEXT_PUBLIC_SUPABASE_URL || "Local DB",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
     envHealth: getEnvironmentHealth(),
-    adSettings: localStore.getAdSettings(),
+    adSettings,
     serverTimestamp: nowIso,
     unsyncedCounts: {
       invitations: unsyncedInvCount,
@@ -567,10 +584,11 @@ export async function PATCH(request: Request) {
       if (upsertErr) {
         return NextResponse.json({ error: "Failed to save ad settings." }, { status: 500, headers: rateLimit.headers });
       }
+      return NextResponse.json({ success: true, adSettings: nextSettings }, { headers: rateLimit.headers });
     }
 
     const saved = localStore.saveAdSettings(nextSettings);
-    return NextResponse.json({ success: true, adSettings: supabase ? nextSettings : saved }, { headers: rateLimit.headers });
+    return NextResponse.json({ success: true, adSettings: saved }, { headers: rateLimit.headers });
   }
 
   if (action === "sync_local") {

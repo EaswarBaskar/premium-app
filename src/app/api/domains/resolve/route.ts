@@ -46,7 +46,10 @@ export async function GET(request: Request) {
           }
         );
       }
-    } catch {}
+      return NextResponse.json({ error: "Domain not mapped." }, { status: 404, headers: rateLimit.headers });
+    } catch {
+      return NextResponse.json({ error: "Domain lookup failed." }, { status: 500, headers: rateLimit.headers });
+    }
   }
 
   const localMatch = localStore

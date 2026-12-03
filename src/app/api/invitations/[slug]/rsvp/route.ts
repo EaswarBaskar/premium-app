@@ -117,30 +117,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     .maybeSingle();
 
   if (!invite) {
-    const local = localStore.getInvitationBySlug(slug);
-    if (!local) {
-      return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
-    }
-    if (isStarterPlan(local.plan)) {
-      return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
-    }
-
-    const closedReason = checkEventClosed(local.expires_at, local.date);
-    if (closedReason) {
-      return NextResponse.json({ error: closedReason }, { status: 410, headers: rateLimit.headers });
-    }
-
-    localStore.saveRsvp({
-      id: crypto.randomUUID(),
-      invitation_id: local.id,
-      name,
-      guest_count: guestCount,
-      response,
-      message,
-      event_name: eventName,
-      created_at: new Date().toISOString(),
-    });
-    return NextResponse.json({ ok: true }, { headers: rateLimit.headers });
+    return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
   }
 
   if (isStarterPlan(invite.plan)) {

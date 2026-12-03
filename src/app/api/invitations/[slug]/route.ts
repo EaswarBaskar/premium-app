@@ -29,32 +29,34 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     );
   }
 
-  const local = localStore.getInvitationBySlug(slug);
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    try {
-      const { data } = await supabase.from("invitations").select("*").eq("slug", slug.toLowerCase()).maybeSingle();
-      if (data) {
-        const { error: rpcErr } = await supabase.rpc("increment_invitation_views", {
-          p_slug: slug.toLowerCase(),
-          p_place: place,
-        });
-        if (rpcErr) {
-          // Fallback if RPC is not yet deployed in Supabase
-          await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
-        }
-        const currentPlaces =
-          data.views_by_place && typeof data.views_by_place === "object"
-            ? { ...(data.views_by_place as Record<string, number>) }
-            : {};
-        currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
-        const merged = { ...local, ...data, views: (data.views || 0) + 1, views_by_place: currentPlaces };
-        if (!merged.contact && local?.contact) merged.contact = local.contact;
-        return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
-      }
-    } catch {}
+    const { data, error } = await supabase.from("invitations").select("*").eq("slug", slug.toLowerCase()).maybeSingle();
+    if (error) {
+      return NextResponse.json({ error: "Failed to load invitation." }, { status: 500, headers: rateLimit.headers });
+    }
+    if (!data) {
+      return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
+    }
+    const { error: rpcErr } = await supabase.rpc("increment_invitation_views", {
+      p_slug: slug.toLowerCase(),
+      p_place: place,
+    });
+    if (rpcErr) {
+      await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
+    }
+    const currentPlaces =
+      data.views_by_place && typeof data.views_by_place === "object"
+        ? { ...(data.views_by_place as Record<string, number>) }
+        : {};
+    currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
+    return NextResponse.json(
+      invitationToClient({ ...data, views: (data.views || 0) + 1, views_by_place: currentPlaces }),
+      { headers: rateLimit.headers }
+    );
   }
 
+  const local = localStore.getInvitationBySlug(slug);
   if (!local) {
     return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
   }
@@ -77,7 +79,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
   let rawBody: Record<string, unknown>;
   try {
-    rawBody = await request.json();
+    const bodyText = await request.text();
+    if (Buffer.byteLength(bodyText, "utf8") > 2 * 1024 * 1024) {
+      return NextResponse.json({ error: "Payload too large (max 2MB)." }, { status: 413, headers: rateLimit.headers });
+    }
+    rawBody = JSON.parse(bodyText) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400, headers: rateLimit.headers });
   }
@@ -110,26 +116,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
       .eq("slug", slug.toLowerCase())
       .maybeSingle();
 
-    if (existingInvite) {
-      existingPlanFromDb = existingInvite.plan || null;
-      existingExpiryFromDb = existingInvite.expires_at || null;
-      existingDateFromDb = existingInvite.date || null;
-      if (!canAccessInvitation(existingInvite.owner_id, userId, isAdmin, false)) {
-        return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
-      }
-      if (!isAdmin && existingInvite.expires_at && new Date(existingInvite.expires_at).getTime() < Date.now()) {
-        return NextResponse.json(
-          { error: "This invitation has expired and cannot be modified. Please renew or contact support." },
-          { status: 410, headers: rateLimit.headers }
-        );
-      }
+    if (!existingInvite) {
+      return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
     }
-  }
 
-  // Check local store ownership and expiry
-  const localTarget = localStore.getInvitationBySlug(slug);
-  if (localTarget) {
-    if (!canAccessInvitation(localTarget.owner_id, userId, isAdmin, !supabase)) {
+    existingPlanFromDb = existingInvite.plan || null;
+    existingExpiryFromDb = existingInvite.expires_at || null;
+    existingDateFromDb = existingInvite.date || null;
+    if (!canAccessInvitation(existingInvite.owner_id, userId, isAdmin, false)) {
+      return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
+    }
+    if (!isAdmin && existingInvite.expires_at && new Date(existingInvite.expires_at).getTime() < Date.now()) {
+      return NextResponse.json(
+        { error: "This invitation has expired and cannot be modified. Please renew or contact support." },
+        { status: 410, headers: rateLimit.headers }
+      );
+    }
+  } else {
+    // Check local store ownership and expiry when Supabase is not configured
+    const localTarget = localStore.getInvitationBySlug(slug);
+    if (!localTarget) {
+      return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
+    }
+    if (!canAccessInvitation(localTarget.owner_id, userId, isAdmin, true)) {
       return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
     }
     if (!isAdmin && localTarget.expires_at && new Date(localTarget.expires_at).getTime() < Date.now()) {
@@ -138,6 +147,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
         { status: 410, headers: rateLimit.headers }
       );
     }
+    existingPlanFromDb = localTarget.plan || null;
+    existingExpiryFromDb = localTarget.expires_at || null;
+    existingDateFromDb = localTarget.date || null;
   }
 
   // 2. Strict Whitelist & Input Sanitization (mapping to snake_case schema)
@@ -165,7 +177,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     }
     sanitizedUpdates.date = sanitizeText(rawDate, 30);
   }
-  if (typeof rawBody.time === "string" && rawBody.time.trim()) sanitizedUpdates.time = sanitizeText(rawBody.time.trim(), 30);
+  if (typeof rawBody.time === "string" && rawBody.time.trim()) {
+    const cleanTime = sanitizeText(rawBody.time.trim(), 30);
+    if (!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(cleanTime)) {
+      return NextResponse.json(
+        { error: "Time must be in valid 24-hour HH:MM format." },
+        { status: 400, headers: rateLimit.headers }
+      );
+    }
+    sanitizedUpdates.time = cleanTime;
+  }
   if (typeof rawBody.venue === "string") sanitizedUpdates.venue = sanitizeText(rawBody.venue, 150);
   if (typeof rawBody.address === "string") sanitizedUpdates.address = sanitizeText(rawBody.address, 300);
   if (typeof rawBody.message === "string") sanitizedUpdates.message = sanitizeText(rawBody.message, 1500);
@@ -185,8 +206,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
       sanitizedUpdates.expires_at = parsedExpiry.toISOString();
     }
   } else if (resolvedPlanUpdate && resolvedPlanUpdate !== "starter" && isAdmin) {
-    const effectiveDate = sanitizedUpdates.date || existingDateFromDb || localTarget?.date;
-    const effectiveExpiry = existingExpiryFromDb || localTarget?.expires_at;
+    const effectiveDate = sanitizedUpdates.date || existingDateFromDb;
+    const effectiveExpiry = existingExpiryFromDb;
     sanitizedUpdates.expires_at = computePlanExpiryIso(
       resolvedPlanUpdate,
       effectiveDate,
@@ -225,7 +246,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   if ("contact" in rawBody) sanitizedUpdates.contact = sanitizePhone(rawBody.contact);
 
   const effectivePlan =
-    sanitizedUpdates.plan || existingPlanFromDb || localTarget?.plan || "starter";
+    sanitizedUpdates.plan || existingPlanFromDb || "starter";
 
   const customDomainInput = rawBody.custom_domain ?? rawBody.customDomain;
   if (customDomainInput !== undefined) {
@@ -304,10 +325,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
       }));
   }
 
-  // Update localStore
-  const localUpdated = localStore.updateInvitation(slug, sanitizedUpdates);
-
-  // Update Supabase
+  // Update Supabase when configured
   if (supabase) {
     const dbUpdates: Record<string, unknown> = { ...sanitizedUpdates };
     let updateRes = await supabase
@@ -350,12 +368,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
       );
     }
     if (data) {
-      const merged = { ...localUpdated, ...data, ...sanitizedUpdates };
-      if (!merged.contact && localUpdated?.contact) merged.contact = localUpdated.contact;
-      return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
+      return NextResponse.json(invitationToClient({ ...data, ...sanitizedUpdates }), { headers: rateLimit.headers });
     }
+    return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
   }
 
+  const localUpdated = localStore.updateInvitation(slug, sanitizedUpdates);
   if (!localUpdated) {
     return NextResponse.json({ error: "Invitation not found" }, { status: 404, headers: rateLimit.headers });
   }

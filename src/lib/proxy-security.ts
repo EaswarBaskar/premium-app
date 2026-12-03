@@ -83,10 +83,15 @@ export async function verifyAdminSessionEdge(
   }
 }
 
-export function isAllowedOrigin(origin: string, host: string): boolean {
+export function isAllowedOrigin(
+  origin: string,
+  host: string,
+  isProd: boolean = process.env.NODE_ENV === "production"
+): boolean {
   try {
     const originUrl = new URL(origin);
     if (originUrl.host === host) return true;
+    if (isProd) return false;
     const hostname = originUrl.hostname.toLowerCase();
     return hostname === "localhost" || hostname === "127.0.0.1";
   } catch {

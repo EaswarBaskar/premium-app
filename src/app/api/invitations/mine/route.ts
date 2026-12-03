@@ -50,63 +50,35 @@ export async function GET(request: Request) {
 
   // 2. If a specific slug is requested (from /dashboard?slug=... or localStorage)
   if (requestedSlug) {
-    const local = localStore.getInvitationBySlug(requestedSlug);
-    try {
-      const { data, error } = await supabase.from("invitations").select("*").eq("slug", requestedSlug).maybeSingle();
-      if (!error && data) {
-        // Enforce fail-closed ownership check: do NOT allow reading or claiming unowned/other invitations
-        if (!canAccessInvitation(data.owner_id, user.id, false, false)) {
-          return NextResponse.json(
-            { error: "Access denied. You do not own this invitation." },
-            { status: 403, headers: rateLimit.headers }
-          );
-        }
-        const merged = { ...local, ...data };
-        if (!merged.contact && local?.contact) merged.contact = local.contact;
-        localStore.updateInvitation(requestedSlug, { owner_id: user.id, ...merged });
-        return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
-      }
-    } catch {}
-
-    // Check localStore fallback
-    if (local) {
-      if (!canAccessInvitation(local.owner_id, user.id, false, false)) {
+    const { data, error } = await supabase.from("invitations").select("*").eq("slug", requestedSlug).maybeSingle();
+    if (error) {
+      return NextResponse.json({ error: "Failed to load invitation." }, { status: 500, headers: rateLimit.headers });
+    }
+    if (data) {
+      // Enforce fail-closed ownership check: do NOT allow reading or claiming unowned/other invitations
+      if (!canAccessInvitation(data.owner_id, user.id, false, false)) {
         return NextResponse.json(
           { error: "Access denied. You do not own this invitation." },
           { status: 403, headers: rateLimit.headers }
         );
       }
-      return NextResponse.json(invitationToClient(local), { headers: rateLimit.headers });
+      return NextResponse.json(invitationToClient(data), { headers: rateLimit.headers });
     }
+    return NextResponse.json(null, { headers: rateLimit.headers });
   }
 
   // 3. No specific slug requested: look for the latest invitation owned by this user in Supabase
-  try {
-    const { data, error } = await supabase
-      .from("invitations")
-      .select("*")
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!error && data) {
-      const local = localStore.getInvitationBySlug(data.slug);
-      const merged = { ...local, ...data };
-      if (!merged.contact && local?.contact) merged.contact = local.contact;
-      return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
-    }
-  } catch {}
-
-  // 4. Look for an invitation owned by this user in localStore
-  const allLocal = localStore.getAllInvitations();
-  const ownedLocal = allLocal
-    .filter((inv) => inv.owner_id === user.id)
-    .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
-  if (ownedLocal.length > 0) {
-    const latest = ownedLocal[0];
-    return NextResponse.json(invitationToClient(latest), { headers: rateLimit.headers });
+  const { data, error } = await supabase
+    .from("invitations")
+    .select("*")
+    .eq("owner_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!error && data) {
+    return NextResponse.json(invitationToClient(data), { headers: rateLimit.headers });
   }
 
-  // 5. User has no invitations yet (unclaimed invitations require an explicit slug).
+  // 4. User has no invitations yet.
   return NextResponse.json(null, { headers: rateLimit.headers });
 }
