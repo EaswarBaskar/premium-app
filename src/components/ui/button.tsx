@@ -17,7 +17,7 @@ export function buttonVariants({
   className?: string;
 } = {}) {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b4945b] disabled:pointer-events-none disabled:opacity-50";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b4945b] disabled:pointer-events-none disabled:opacity-50";
 
   const variants = {
     default: "bg-[#171615] text-white hover:bg-[#35483d]",

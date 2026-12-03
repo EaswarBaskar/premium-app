@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import SmoothScroll from "@/components/SmoothScroll";
+import ClickFeedback from "@/components/ClickFeedback";
 import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans", display: "swap" });
@@ -126,6 +127,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <ClickFeedback />
         <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>

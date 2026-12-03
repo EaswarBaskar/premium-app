@@ -180,6 +180,7 @@ export default function InviteClient({
   const isFamilyEvent = ["wedding", "engagement", "reception"].includes((invite.eventType || "").toLowerCase());
   const contactLabel = isFamilyEvent ? "Contact family" : "Get in touch";
   const isDemo = searchParams.get("demo") === "true" || searchParams.get("view") === "demo";
+  const canExport = isHostView || previewMode || isDemo;
   const theme = isDemo
     ? (userTheme || (paramTheme ? themeName(paramTheme) : themeName(invite.template)))
     : themeName(invite.template);
@@ -423,14 +424,16 @@ export default function InviteClient({
       )}
       <span><Sparkles size={13} /> {guestName ? `Dear ${guestName}` : "A moment worth sharing"}</span>
       <div className={styles.topActions}>
-        <button
-          type="button"
-          className={styles.exportStudioBtn}
-          onClick={() => setShowExportStudio(true)}
-          title="Multi-Format Export Studio (Reels, VIP Guest Cards, 300 DPI PDF)"
-        >
-          <Sparkles size={13} /> Export Studio
-        </button>
+        {canExport && (
+          <button
+            type="button"
+            className={styles.exportStudioBtn}
+            onClick={() => setShowExportStudio(true)}
+            title="Multi-Format Export Studio (Reels, VIP Guest Cards, 300 DPI PDF)"
+          >
+            <Sparkles size={13} /> Export Studio
+          </button>
+        )}
         <button
           type="button"
           className={styles.replayEnvelopeBtn}
@@ -442,9 +445,11 @@ export default function InviteClient({
         <button type="button" className={styles.downloadTopBtn} onClick={downloadCard} disabled={downloading}>
           <Download size={13} /> {downloading ? "Saving..." : "Save card image"}
         </button>
-        <button type="button" className={styles.printTopBtn} onClick={() => window.print()}>
-          <Printer size={13} /> Print / PDF
-        </button>
+        {canExport && (
+          <button type="button" className={styles.printTopBtn} onClick={() => window.print()}>
+            <Printer size={13} /> Print / PDF
+          </button>
+        )}
       </div>
     </div>
 
@@ -1086,13 +1091,15 @@ export default function InviteClient({
       />
     )}
 
-    <ExportStudioModal
-      isOpen={showExportStudio}
-      onClose={() => setShowExportStudio(false)}
-      invite={invite}
-      displayName={displayName}
-      slug={slug}
-    />
+    {canExport && (
+      <ExportStudioModal
+        isOpen={showExportStudio}
+        onClose={() => setShowExportStudio(false)}
+        invite={invite}
+        displayName={displayName}
+        slug={slug}
+      />
+    )}
       {isSubmittingRsvp && (
         <HeartLoader
           variant="fullscreen"

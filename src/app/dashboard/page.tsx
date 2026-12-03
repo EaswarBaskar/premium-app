@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, CalendarDays, CheckCheck, Clock, Download, Heart, MapPin, MessageCircle, PhoneCall, Plus, QrCode, RefreshCw, Send, Share2, Sparkles, Upload, Users, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCheck, Clock, Download, Heart, Mail, MapPin, MessageCircle, Pencil, PhoneCall, Plus, QrCode, RefreshCw, Send, Share2, Sparkles, Upload, Users, X } from "lucide-react";
 import baseStyles from "./dashboard.module.css";
 import extraStyles from "./dashboardExtras.module.css";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/browser";
@@ -30,11 +30,18 @@ type HostInvitation = {
   slug: string;
   firstName: string;
   secondName?: string | null;
+  age?: string | null;
   eventType: string;
   date: string;
   time?: string;
   venue: string;
   address?: string;
+  maps?: string;
+  message?: string;
+  dressCode?: string;
+  travelInfo?: string;
+  shagunUpi?: string;
+  registryUrl?: string;
   template: string;
   events?: { name: string; date?: string; time?: string; venue?: string }[];
   views: number;
@@ -80,6 +87,29 @@ export default function Dashboard() {
   const [serverResult, setServerResult] = useState<{ count: number; provider: string } | null>(null);
   const [showEditContact, setShowEditContact] = useState(false);
   const [hostContactInput, setHostContactInput] = useState("");
+  const [showEditDetails, setShowEditDetails] = useState(false);
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [editDetailsError, setEditDetailsError] = useState("");
+  const [editDetailsForm, setEditDetailsForm] = useState({
+    firstName: "",
+    secondName: "",
+    eventType: "Wedding",
+    date: "",
+    time: "",
+    venue: "",
+    address: "",
+    maps: "",
+    contact: "",
+    message: "",
+    dressCode: "",
+    travelInfo: "",
+    shagunUpi: "",
+    registryUrl: "",
+  });
+  const [showEditEmail, setShowEditEmail] = useState(false);
+  const [newEmailInput, setNewEmailInput] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [editEmailStatus, setEditEmailStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
   const [events, setEvents] = useState<ScheduleEvent[]>([]);
   const [newGuest, setNewGuest] = useState({ name: "", phone: "", group: "Friends", guests: "1", meal: "Vegetarian" });
   const [newEvent, setNewEvent] = useState({ name: "", details: "" });
@@ -117,6 +147,105 @@ export default function Dashboard() {
     } catch {}
     await createSupabaseBrowserClient().auth.signOut();
     router.replace("/login");
+  }
+
+  function openEditDetailsModal() {
+    if (!invitation) return;
+    setEditDetailsForm({
+      firstName: invitation.firstName || "",
+      secondName: invitation.secondName || "",
+      eventType: invitation.eventType || "Wedding",
+      date: invitation.date || "",
+      time: invitation.time || "",
+      venue: invitation.venue || "",
+      address: invitation.address || "",
+      maps: invitation.maps || "",
+      contact: invitation.contact || "",
+      message: invitation.message || "",
+      dressCode: invitation.dressCode || "",
+      travelInfo: invitation.travelInfo || "",
+      shagunUpi: invitation.shagunUpi || "",
+      registryUrl: invitation.registryUrl || "",
+    });
+    setEditDetailsError("");
+    setShowEditDetails(true);
+  }
+
+  async function saveInvitationDetails(e: FormEvent) {
+    e.preventDefault();
+    if (!invitation) return;
+    if (!editDetailsForm.firstName.trim() || !editDetailsForm.date.trim() || !editDetailsForm.venue.trim()) {
+      setEditDetailsError("Primary name, celebration date, and venue are required.");
+      return;
+    }
+    setSavingDetails(true);
+    setEditDetailsError("");
+    try {
+      const res = await fetch(`/api/invitations/${encodeURIComponent(invitation.slug)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: editDetailsForm.firstName.trim(),
+          secondName: editDetailsForm.secondName.trim(),
+          eventType: editDetailsForm.eventType.trim() || "Wedding",
+          date: editDetailsForm.date.trim(),
+          time: editDetailsForm.time.trim(),
+          venue: editDetailsForm.venue.trim(),
+          address: editDetailsForm.address.trim(),
+          maps: editDetailsForm.maps.trim(),
+          contact: editDetailsForm.contact.trim(),
+          message: editDetailsForm.message.trim(),
+          dressCode: editDetailsForm.dressCode.trim(),
+          travelInfo: editDetailsForm.travelInfo.trim(),
+          shagunUpi: editDetailsForm.shagunUpi.trim(),
+          registryUrl: editDetailsForm.registryUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setEditDetailsError(data?.error || "Failed to update invitation details.");
+        setSavingDetails(false);
+        return;
+      }
+      setInvitation((prev) => (prev ? { ...prev, ...data } : data));
+      setShowEditDetails(false);
+      setFeedback("Invitation details updated successfully!");
+      setTimeout(() => setFeedback(""), 3200);
+    } catch {
+      setEditDetailsError("Network error while saving changes. Please try again.");
+    } finally {
+      setSavingDetails(false);
+    }
+  }
+
+  async function saveAccountEmail(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = newEmailInput.trim();
+    if (!trimmed) return;
+    if (!isSupabaseConfigured) {
+      setEditEmailStatus({
+        type: "error",
+        message: "Account email updates are unavailable in local demo mode.",
+      });
+      return;
+    }
+    setSavingEmail(true);
+    setEditEmailStatus(null);
+    try {
+      const { error } = await createSupabaseBrowserClient().auth.updateUser({ email: trimmed });
+      if (error) {
+        setEditEmailStatus({ type: "error", message: error.message });
+      } else {
+        setEditEmailStatus({
+          type: "success",
+          message: `Confirmation link sent to ${trimmed}. Check your inbox to complete the email change.`,
+        });
+      }
+    } catch {
+      setEditEmailStatus({ type: "error", message: "Unable to update email right now." });
+    } finally {
+      setSavingEmail(false);
+    }
   }
 
   // 2. Load the Host's Active Invitation & Data
@@ -578,6 +707,30 @@ function formatWaNumber(phone: string) {
             <div>
               <strong>{hostTitle}</strong>
               <small>{userEmail || "Host account"}</small>
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewEmailInput(userEmail || "");
+                    setEditEmailStatus(null);
+                    setShowEditEmail(true);
+                  }}
+                  style={{
+                    marginTop: "6px",
+                    background: "transparent",
+                    border: 0,
+                    padding: 0,
+                    color: "#a7553f",
+                    fontSize: "10px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Mail size={10} /> Change email
+                </button>
+              )}
             </div>
           </div>
           <nav>
@@ -639,10 +792,13 @@ function formatWaNumber(phone: string) {
               </div>
               <div className={styles.summaryActions}>
                 <Link href={`/invite/${activeSlug}`} target="_blank">View invite <ArrowUpRight size={14} /></Link>
-                <button onClick={exportGuestList}><Download size={14} /> Export guest list</button>
-                <button type="button" onClick={() => { setHostContactInput(invitation.contact || ""); setShowEditContact(true); }}>
-                  <PhoneCall size={14} /> Edit host contact
+                <button type="button" onClick={openEditDetailsModal}>
+                  <Pencil size={14} /> Edit details
                 </button>
+                <button type="button" onClick={() => { setHostContactInput(invitation.contact || ""); setShowEditContact(true); }}>
+                  <PhoneCall size={14} /> Edit contact
+                </button>
+                <button onClick={exportGuestList}><Download size={14} /> Export guest list</button>
               </div>
             </div>
             <div className={styles.countdown}>
@@ -948,6 +1104,195 @@ function formatWaNumber(phone: string) {
             </label>
             <button className={styles.saveGuest} type="submit">
               Save Contact Number
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Invitation Details Modal */}
+      {showEditDetails && (
+        <div className={styles.modalBackdrop}>
+          <form className={`${styles.addModal} ${styles.editModalWide}`} onSubmit={saveInvitationDetails}>
+            <button type="button" className={styles.modalClose} onClick={() => setShowEditDetails(false)}>
+              <X size={18} />
+            </button>
+            <div className={styles.kicker}>EDIT INVITATION</div>
+            <h2>Update Celebration Details</h2>
+            <p>Fix typos or update your event details without changing your invitation link or losing RSVPs.</p>
+
+            <div className={styles.formTwo}>
+              <label>
+                First Name *
+                <input
+                  required
+                  value={editDetailsForm.firstName}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, firstName: e.target.value }))}
+                  placeholder="Aarav"
+                />
+              </label>
+              <label>
+                Second Name (Partner)
+                <input
+                  value={editDetailsForm.secondName}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, secondName: e.target.value }))}
+                  placeholder="Meera"
+                />
+              </label>
+            </div>
+
+            <div className={styles.formTwo}>
+              <label>
+                Event Type
+                <select
+                  value={editDetailsForm.eventType}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, eventType: e.target.value }))}
+                >
+                  <option value="Wedding">Wedding</option>
+                  <option value="Engagement">Engagement</option>
+                  <option value="Reception">Reception</option>
+                  <option value="Birthday">Birthday</option>
+                  <option value="Anniversary">Anniversary</option>
+                  <option value="Housewarming">Housewarming</option>
+                  <option value="Baby Shower">Baby Shower</option>
+                  <option value="Celebration">Celebration</option>
+                </select>
+              </label>
+              <label>
+                Host Phone / WhatsApp
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={editDetailsForm.contact}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, contact: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+                  placeholder="9876543210"
+                />
+              </label>
+            </div>
+
+            <div className={styles.formTwo}>
+              <label>
+                Celebration Date *
+                <input
+                  required
+                  type="date"
+                  value={editDetailsForm.date}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, date: e.target.value }))}
+                />
+              </label>
+              <label>
+                Time
+                <input
+                  value={editDetailsForm.time}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, time: e.target.value }))}
+                  placeholder="7:00 PM"
+                />
+              </label>
+            </div>
+
+            <label>
+              Venue Name *
+              <input
+                required
+                value={editDetailsForm.venue}
+                onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, venue: e.target.value }))}
+                placeholder="Taj Palace, New Delhi"
+              />
+            </label>
+
+            <label>
+              Full Address
+              <input
+                value={editDetailsForm.address}
+                onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, address: e.target.value }))}
+                placeholder="Sardar Patel Marg, Diplomatic Enclave"
+              />
+            </label>
+
+            <label>
+              Google Maps Link
+              <input
+                type="url"
+                value={editDetailsForm.maps}
+                onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, maps: e.target.value }))}
+                placeholder="https://maps.google.com/..."
+              />
+            </label>
+
+            <label>
+              Invitation Message
+              <textarea
+                value={editDetailsForm.message}
+                onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, message: e.target.value }))}
+                placeholder="Join us as we celebrate..."
+              />
+            </label>
+
+            <div className={styles.formTwo}>
+              <label>
+                Dress Code
+                <input
+                  value={editDetailsForm.dressCode}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, dressCode: e.target.value }))}
+                  placeholder="Traditional / Black Tie"
+                />
+              </label>
+              <label>
+                Shagun UPI ID
+                <input
+                  value={editDetailsForm.shagunUpi}
+                  onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, shagunUpi: e.target.value }))}
+                  placeholder="name@upi"
+                />
+              </label>
+            </div>
+
+            <label>
+              Travel &amp; Stay Info
+              <input
+                value={editDetailsForm.travelInfo}
+                onChange={(e) => setEditDetailsForm((prev) => ({ ...prev, travelInfo: e.target.value }))}
+                placeholder="Nearest airport / hotel block info"
+              />
+            </label>
+
+            {editDetailsError && <div className={styles.modalError}>{editDetailsError}</div>}
+
+            <button className={styles.saveGuest} type="submit" disabled={savingDetails}>
+              {savingDetails ? "Saving changes..." : "Save Invitation Details"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Update Account Email Modal */}
+      {showEditEmail && (
+        <div className={styles.modalBackdrop}>
+          <form className={styles.addModal} onSubmit={saveAccountEmail}>
+            <button type="button" className={styles.modalClose} onClick={() => setShowEditEmail(false)}>
+              <X size={18} />
+            </button>
+            <div className={styles.kicker}>HOST ACCOUNT</div>
+            <h2>Update Account Email</h2>
+            <p>We&apos;ll send a confirmation link to your new email address before switching your login.</p>
+            <label>
+              Email Address
+              <input
+                autoFocus
+                required
+                type="email"
+                value={newEmailInput}
+                onChange={(e) => setNewEmailInput(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </label>
+            {editEmailStatus && (
+              <div className={editEmailStatus.type === "error" ? styles.modalError : styles.modalSuccess}>
+                {editEmailStatus.message}
+              </div>
+            )}
+            <button className={styles.saveGuest} type="submit" disabled={savingEmail}>
+              {savingEmail ? "Sending confirmation..." : "Update Email"}
             </button>
           </form>
         </div>
