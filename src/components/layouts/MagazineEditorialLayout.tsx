@@ -16,7 +16,7 @@ import { Invite } from "@/app/invite/[slug]/InviteClient";
 export interface MagazineEditorialLayoutProps {
   invite: Invite;
   displayName: string;
-  onRsvpClick: () => void;
+  onRsvpClick?: () => void;
   onCalendarClick: () => void;
   onShagunClick?: () => void;
   dateLabel: (dateStr: string) => string;
@@ -156,7 +156,7 @@ export default function MagazineEditorialLayout({
                   ]
             }
             displayName={displayName}
-            onRsvpEvent={() => onRsvpClick()}
+            onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
             globalDressCode={invite.dressCode}
           />
         </div>
@@ -200,13 +200,15 @@ export default function MagazineEditorialLayout({
 
         {/* Editorial Action Bar */}
         <div className={styles.editorialActions}>
-          <button
-            type="button"
-            className={styles.blackTieBtn}
-            onClick={onRsvpClick}
-          >
-            <Heart size={14} /> RSVP for the Soirée
-          </button>
+          {onRsvpClick && (
+            <button
+              type="button"
+              className={styles.blackTieBtn}
+              onClick={onRsvpClick}
+            >
+              <Heart size={14} /> RSVP for the Soirée
+            </button>
+          )}
           <button
             type="button"
             className={styles.outlineBtn}

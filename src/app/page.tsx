@@ -1330,27 +1330,42 @@ export default function Home() {
                           Event is {daysUntilEvent} days away — free link expires in 3 days
                         </strong>
                         <p>
-                          Your free link will stop working before your event. Keep it live until your celebration (+3 days after) for just ₹99. Copy your link before refreshing!
+                          Your free link will stop working before your event and does not include RSVP collection. Unlock validity until your event + live RSVPs for ₹99.
                         </p>
                       </div>
                     </div>
                     <a
                       href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `Hi TRAXVA team! I want to activate full validity (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
+                        `Hi TRAXVA team! I want to activate full validity + RSVPs (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
                       )}`}
                       target="_blank"
                       rel="noreferrer"
                       className={styles.upgradePayBtn}
                     >
-                      Keep Live · ₹99 <ArrowRight size={14} />
+                      Unlock RSVPs &amp; Validity · ₹99 <ArrowRight size={14} />
                     </a>
                   </div>
                 ) : (
-                  <div className={styles.validityInfoCard} role="note">
-                    <Clock size={16} color="#a7553f" style={{ flexShrink: 0 }} />
-                    <span>
-                      Your free link is active for <strong>3 days</strong> — copy it before refreshing, or sign in to manage it.
-                    </span>
+                  <div className={styles.expiryWarningCard} role="note" style={{ background: "#faf7f2", borderColor: "var(--line)" }}>
+                    <div className={styles.dashboardCardLeft}>
+                      <Clock size={18} color="#a7553f" style={{ flexShrink: 0 }} />
+                      <div>
+                        <strong>Free link active for 3 days (view-only)</strong>
+                        <p>
+                          Copy your link before refreshing. Want guests to submit RSVPs &amp; wishes? Upgrade for ₹99.
+                        </p>
+                      </div>
+                    </div>
+                    <a
+                      href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent(
+                        `Hi TRAXVA team! I want to unlock RSVP collection (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.upgradePayBtn}
+                    >
+                      Unlock RSVPs · ₹99 <ArrowRight size={14} />
+                    </a>
                   </div>
                 )}
 

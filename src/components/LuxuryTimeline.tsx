@@ -8,7 +8,7 @@ import type { InviteEvent } from "@/app/invite/[slug]/InviteClient";
 export interface LuxuryTimelineProps {
   events: InviteEvent[];
   displayName: string;
-  onRsvpEvent: (eventName: string) => void;
+  onRsvpEvent?: (eventName: string) => void;
   globalDressCode?: string;
 }
 
@@ -159,13 +159,15 @@ export default function LuxuryTimeline({
               )}
 
               <div className={styles.cardActions}>
-                <button
-                  type="button"
-                  className={`${styles.actionBtn} ${styles.primaryActionBtn}`}
-                  onClick={() => onRsvpEvent(event.name)}
-                >
-                  <Heart size={13} /> RSVP for {event.name}
-                </button>
+                {onRsvpEvent && (
+                  <button
+                    type="button"
+                    className={`${styles.actionBtn} ${styles.primaryActionBtn}`}
+                    onClick={() => onRsvpEvent(event.name)}
+                  >
+                    <Heart size={13} /> RSVP for {event.name}
+                  </button>
+                )}
 
                 <a
                   href={mapsUrl}

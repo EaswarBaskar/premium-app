@@ -7,7 +7,7 @@ import { sanitizeUrl } from "@/lib/sanitize";
 import styles from "./MobileQuickDock.module.css";
 
 export interface MobileQuickDockProps {
-  onRsvpClick: () => void;
+  onRsvpClick?: () => void;
   mapsUrl?: string;
   onCalendarClick: () => void;
   onShagunClick?: () => void;
@@ -58,16 +58,18 @@ export default function MobileQuickDock({
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
           >
             <nav className={styles.dockInner}>
-              <button
-                type="button"
-                className={`${styles.dockBtn} ${styles.primaryRsvp}`}
-                onClick={onRsvpClick}
-                aria-label="Confirm attendance RSVP"
-              >
-                {!hasRsvpd && <span className={styles.pulseDot} aria-hidden="true" />}
-                <Heart size={16} />
-                <span>{hasRsvpd ? "RSVP Sent ✓" : "RSVP Now"}</span>
-              </button>
+              {onRsvpClick && (
+                <button
+                  type="button"
+                  className={`${styles.dockBtn} ${styles.primaryRsvp}`}
+                  onClick={onRsvpClick}
+                  aria-label="Confirm attendance RSVP"
+                >
+                  {!hasRsvpd && <span className={styles.pulseDot} aria-hidden="true" />}
+                  <Heart size={16} />
+                  <span>{hasRsvpd ? "RSVP Sent ✓" : "RSVP Now"}</span>
+                </button>
+              )}
 
               <a
                 href={sanitizeUrl(mapsUrl, "https://maps.google.com") || "https://maps.google.com"}

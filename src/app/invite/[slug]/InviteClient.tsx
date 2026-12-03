@@ -22,7 +22,7 @@ import ExportStudioModal from "@/components/ExportStudioModal";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { resolveThemeKey } from "@/lib/templatePresets";
 
-export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string; customDomain?: string; whiteLabel?: boolean };
+export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; plan?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string; customDomain?: string; whiteLabel?: boolean };
 export type InviteEvent = { name: string; date: string; time: string; venue: string; address?: string };
 export type Wish = { id: string; name: string; message: string; createdAt: string };
 
@@ -215,13 +215,16 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
   };
   useEffect(() => { const timer = window.setTimeout(() => setShareUrl(window.location.href), 0); return () => window.clearTimeout(timer); }, []);
 
+  const isDemoInvite = slug.toLowerCase() === "demo" || slug.toLowerCase().startsWith("demo-");
+  const rsvpEnabled = isDemoInvite || Boolean(invite.plan && invite.plan.toLowerCase() !== "starter");
+
   useEffect(() => {
-    if (showCover || hintDismissed || showRsvp || sent) return;
+    if (!rsvpEnabled || showCover || hintDismissed || showRsvp || sent) return;
     const timer = window.setTimeout(() => {
       setShowRsvpHint(true);
     }, 10000);
     return () => window.clearTimeout(timer);
-  }, [showCover, hintDismissed, showRsvp, sent]);
+  }, [rsvpEnabled, showCover, hintDismissed, showRsvp, sent]);
 
   function dismissHint() {
     setShowRsvpHint(false);
@@ -442,7 +445,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <CinematicMicrositeLayout
         invite={invite}
         displayName={displayName}
-        onRsvpClick={() => setShowRsvp(true)}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
         onCalendarClick={addToCalendar}
         onShagunClick={() => setShowShagunModal(true)}
         dateLabel={dateLabel}
@@ -453,7 +456,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <CartoonCaricatureLayout
         invite={invite}
         displayName={displayName}
-        onRsvpClick={() => setShowRsvp(true)}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
         onCalendarClick={addToCalendar}
         onShagunClick={() => setShowShagunModal(true)}
         dateLabel={dateLabel}
@@ -464,7 +467,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <RoyalScrollLayout
         invite={invite}
         displayName={displayName}
-        onRsvpClick={() => setShowRsvp(true)}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
         onCalendarClick={addToCalendar}
         onShagunClick={() => setShowShagunModal(true)}
         dateLabel={dateLabel}
@@ -475,7 +478,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <MagazineEditorialLayout
         invite={invite}
         displayName={displayName}
-        onRsvpClick={() => setShowRsvp(true)}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
         onCalendarClick={addToCalendar}
         onShagunClick={() => setShowShagunModal(true)}
         dateLabel={dateLabel}
@@ -499,17 +502,19 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
             </div>
             
             <div className={styles.guestActionsGrid}>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowRsvp(true);
-                  setShowRsvpHint(false);
-                  setHintDismissed(true);
-                }}
-                className={`${styles.guestBtn} ${styles.guestBtnPrimary} ${showRsvpHint ? styles.pulseGlow : ""}`}
-              >
-                <Heart size={14} /> Confirm Attendance (RSVP)
-              </button>
+              {rsvpEnabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRsvp(true);
+                    setShowRsvpHint(false);
+                    setHintDismissed(true);
+                  }}
+                  className={`${styles.guestBtn} ${styles.guestBtnPrimary} ${showRsvpHint ? styles.pulseGlow : ""}`}
+                >
+                  <Heart size={14} /> Confirm Attendance (RSVP)
+                </button>
+              )}
               <a href={sanitizeUrl(invite.maps, "https://maps.google.com") || "https://maps.google.com"} target="_blank" rel="noopener noreferrer" className={styles.guestBtn}>
                 <MapPin size={13} /> Directions
               </a>
@@ -520,9 +525,11 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
                 <PhoneCall size={13} /> {contactLabel}
               </button>
             </div>
-            <p className={styles.rsvpExplainer}>
-              ✍️ <strong>RSVP</strong> = Let the family know if you will be joining the celebration!
-            </p>
+            {rsvpEnabled && (
+              <p className={styles.rsvpExplainer}>
+                ✍️ <strong>RSVP</strong> = Let the family know if you will be joining the celebration!
+              </p>
+            )}
 
             <div className={styles.modernCountdown}>
               <div>
@@ -543,10 +550,10 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <LuxuryTimeline
         events={events}
         displayName={displayName}
-        onRsvpEvent={(name) => {
+        onRsvpEvent={rsvpEnabled ? (name) => {
           setRsvp((current) => ({ ...current, eventName: name }));
           setShowRsvp(true);
-        }}
+        } : undefined}
         globalDressCode={invite.dressCode}
       />
     )}
@@ -665,15 +672,17 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
         </div>
       )}
 
-      <button
-        type="button"
-        className={styles.leaveWishBtn}
-        onClick={() => {
-          setShowRsvp(true);
-        }}
-      >
-        <MessageSquare size={14} /> Leave a Wish &amp; RSVP
-      </button>
+      {rsvpEnabled && (
+        <button
+          type="button"
+          className={styles.leaveWishBtn}
+          onClick={() => {
+            setShowRsvp(true);
+          }}
+        >
+          <MessageSquare size={14} /> Leave a Wish &amp; RSVP
+        </button>
+      )}
     </section>
 
     {shareUrl && (
@@ -728,7 +737,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       <span>Made with feeling in India</span>
       <span>♥</span>
     </div>
-    {showRsvp && (
+    {rsvpEnabled && showRsvp && (
       <div className={styles.rsvpOverlay} onClick={() => setShowRsvp(false)}>
         <div className={styles.rsvpCard} role="dialog" aria-modal="true" aria-labelledby="rsvp-title" onClick={(e) => e.stopPropagation()}>
           <button className={styles.close} aria-label="Close RSVP" onClick={() => setShowRsvp(false)}>×</button>
@@ -932,7 +941,7 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
     </div>
 
     {/* 10-Second Floating RSVP Hint Banner */}
-    {showRsvpHint && !showRsvp && !sent && (
+    {rsvpEnabled && showRsvpHint && !showRsvp && !sent && (
       <motion.aside
         className={styles.rsvpHintBanner}
         initial={{ opacity: 0, y: 50, scale: 0.95 }}
@@ -990,11 +999,11 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
       enabled={!showCover}
       hasRsvpd={sent}
       mapsUrl={invite.maps || (invite.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${invite.venue}, ${invite.address || ""}`)}` : "https://maps.google.com")}
-      onRsvpClick={() => {
+      onRsvpClick={rsvpEnabled ? () => {
         setShowRsvp(true);
         setShowRsvpHint(false);
         setHintDismissed(true);
-      }}
+      } : undefined}
       onCalendarClick={addToCalendar}
       hasShagun={Boolean(invite.shagunUpi)}
       onShagunClick={() => setShowShagunModal(true)}

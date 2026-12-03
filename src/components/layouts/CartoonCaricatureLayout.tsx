@@ -14,7 +14,7 @@ import { Invite } from "@/app/invite/[slug]/InviteClient";
 export interface CartoonLayoutProps {
   invite: Invite;
   displayName: string;
-  onRsvpClick: () => void;
+  onRsvpClick?: () => void;
   onCalendarClick: () => void;
   onShagunClick?: () => void;
   dateLabel: (dateStr: string) => string;
@@ -100,13 +100,15 @@ export default function CartoonCaricatureLayout({
         </div>
 
         <div className={styles.cartoonActions}>
-          <button
-            type="button"
-            className={styles.comicPrimaryBtn}
-            onClick={onRsvpClick}
-          >
-            <Heart size={18} /> I&apos;m Coming! (RSVP)
-          </button>
+          {onRsvpClick && (
+            <button
+              type="button"
+              className={styles.comicPrimaryBtn}
+              onClick={onRsvpClick}
+            >
+              <Heart size={18} /> I&apos;m Coming! (RSVP)
+            </button>
+          )}
           <button
             type="button"
             className={styles.comicSecondaryBtn}
@@ -152,7 +154,7 @@ export default function CartoonCaricatureLayout({
               ]
         }
         displayName={displayName}
-        onRsvpEvent={() => onRsvpClick()}
+        onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
         globalDressCode={invite.dressCode}
       />
 

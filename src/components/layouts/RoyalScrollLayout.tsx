@@ -14,7 +14,7 @@ import { Invite } from "@/app/invite/[slug]/InviteClient";
 export interface RoyalScrollLayoutProps {
   invite: Invite;
   displayName: string;
-  onRsvpClick: () => void;
+  onRsvpClick?: () => void;
   onCalendarClick: () => void;
   onShagunClick?: () => void;
   dateLabel: (dateStr: string) => string;
@@ -98,13 +98,15 @@ export default function RoyalScrollLayout({
             </div>
 
             <div className={styles.farmanActions}>
-              <button
-                type="button"
-                className={styles.farmanPrimaryBtn}
-                onClick={onRsvpClick}
-              >
-                <Heart size={15} /> Confirm Attendance (RSVP)
-              </button>
+              {onRsvpClick && (
+                <button
+                  type="button"
+                  className={styles.farmanPrimaryBtn}
+                  onClick={onRsvpClick}
+                >
+                  <Heart size={15} /> Confirm Attendance (RSVP)
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.farmanSecondaryBtn}
@@ -161,7 +163,7 @@ export default function RoyalScrollLayout({
               ]
         }
         displayName={displayName}
-        onRsvpEvent={() => onRsvpClick()}
+        onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
         globalDressCode={invite.dressCode}
       />
     </div>

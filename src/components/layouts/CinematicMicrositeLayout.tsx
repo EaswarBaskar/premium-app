@@ -17,7 +17,7 @@ import { Invite } from "@/app/invite/[slug]/InviteClient";
 export interface CinematicLayoutProps {
   invite: Invite;
   displayName: string;
-  onRsvpClick: () => void;
+  onRsvpClick?: () => void;
   onCalendarClick: () => void;
   onShagunClick?: () => void;
   dateLabel: (dateStr: string) => string;
@@ -232,13 +232,15 @@ export default function CinematicMicrositeLayout({
           </div>
 
           <div className={styles.heroCtaBtns}>
-            <button
-              type="button"
-              className={styles.heroPrimaryBtn}
-              onClick={onRsvpClick}
-            >
-              <Heart size={16} /> RSVP to Celebrate
-            </button>
+            {onRsvpClick && (
+              <button
+                type="button"
+                className={styles.heroPrimaryBtn}
+                onClick={onRsvpClick}
+              >
+                <Heart size={16} /> RSVP to Celebrate
+              </button>
+            )}
             <button
               type="button"
               className={styles.heroSecondaryBtn}
@@ -290,7 +292,7 @@ export default function CinematicMicrositeLayout({
               ]
         }
         displayName={displayName}
-        onRsvpEvent={() => onRsvpClick()}
+        onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
         globalDressCode={invite.dressCode}
       />
 

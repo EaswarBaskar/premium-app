@@ -249,11 +249,12 @@ export async function PATCH(request: Request) {
   const supabase = getSupabaseAdmin();
   if (supabase) {
     try {
-      const { data: inv } = await supabase.from("invitations").select("expires_at").eq("slug", slug.toLowerCase()).single();
+      const { data: inv } = await supabase.from("invitations").select("expires_at, plan").eq("slug", slug.toLowerCase()).single();
       const currentExpiry = inv?.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
       const newExpiry = new Date(Math.max(Date.now(), currentExpiry) + days * 86400000).toISOString();
-      await supabase.from("invitations").update({ expires_at: newExpiry }).eq("slug", slug.toLowerCase());
-      return NextResponse.json({ success: true, expiresAt: newExpiry }, { headers: rateLimit.headers });
+      const nextPlan = !inv?.plan || inv.plan === "starter" ? "signature" : inv.plan;
+      await supabase.from("invitations").update({ expires_at: newExpiry, plan: nextPlan }).eq("slug", slug.toLowerCase());
+      return NextResponse.json({ success: true, expiresAt: newExpiry, plan: nextPlan }, { headers: rateLimit.headers });
     } catch {}
   }
 

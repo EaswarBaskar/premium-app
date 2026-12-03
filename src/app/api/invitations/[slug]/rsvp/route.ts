@@ -79,14 +79,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return null;
   }
 
+  const isDemo = slug.toLowerCase() === "demo" || slug.toLowerCase().startsWith("demo-");
+  const isStarterPlan = (plan?: string | null) => !isDemo && (!plan || plan.toLowerCase() === "starter");
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     const invite = localStore.getInvitationBySlug(slug);
     if (!invite) {
       return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
     }
+    if (isStarterPlan(invite.plan)) {
+      return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
+    }
 
-    const closedReason = checkEventClosed(invite.expires_at, invite.date);
+    if (isStarterPlan(invite.plan)) {
+    return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
+  }
+
+  const closedReason = checkEventClosed(invite.expires_at, invite.date);
     if (closedReason) {
       return NextResponse.json({ error: closedReason }, { status: 410, headers: rateLimit.headers });
     }
@@ -106,7 +116,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
 
   const { data: invite } = await supabase
     .from("invitations")
-    .select("id, expires_at, date")
+    .select("id, expires_at, date, plan")
     .eq("slug", slug.toLowerCase())
     .maybeSingle();
 
@@ -114,6 +124,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     const local = localStore.getInvitationBySlug(slug);
     if (!local) {
       return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
+    }
+    if (isStarterPlan(local.plan)) {
+      return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
     }
 
     const closedReason = checkEventClosed(local.expires_at, local.date);
@@ -132,6 +145,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       created_at: new Date().toISOString(),
     });
     return NextResponse.json({ ok: true }, { headers: rateLimit.headers });
+  }
+
+  if (isStarterPlan(invite.plan)) {
+    return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
   }
 
   const closedReason = checkEventClosed(invite.expires_at, invite.date);
