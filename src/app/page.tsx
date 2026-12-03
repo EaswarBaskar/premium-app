@@ -35,6 +35,13 @@ import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
 import { compressImageForUpload } from "@/lib/compress-image";
+import {
+  BIRTHDAY_TEMPLATES,
+  MARKETPLACE_PRESETS,
+  getTemplatePreset,
+  resolveThemeKey,
+  type CulturalSubPreset,
+} from "@/lib/templatePresets";
 
 // Dynamic import of ThreeCelebrationScene to prevent heavy Three.js from blocking initial load
 const ThreeCelebrationScene = dynamic(() => import("@/components/ThreeCelebrationScene"), {
@@ -172,6 +179,7 @@ const templateDescriptions: Record<string, string> = {
   "Fun & Bright": "Joyful, energetic & vivid",
   "Midnight Luxe": "Dark, sleek & mysterious",
   "Minimal Joy": "Soft, modern & understated",
+  ...Object.fromEntries(MARKETPLACE_PRESETS.map((p) => [p.name, p.description])),
 };
 
 function InvitationMock({
@@ -181,12 +189,20 @@ function InvitationMock({
   form: FormData;
   compact?: boolean;
 }) {
-  const normalizedTheme = (form.template || "Elegant Gold").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  const resolvedTheme = resolveThemeKey(form.template || "Elegant Gold");
+  const normalizedTheme = resolvedTheme.toLowerCase();
+  const presetMatch = getTemplatePreset(form.template);
   const ornament =
+    presetMatch?.crestIcon ||
     ({
       royalindian: "❖",
       modernivory: "·",
       gardenfloral: "❀",
+      templekalyanam: "🪔",
+      islamicnikah: "☪",
+      christianwedding: "✝",
+      destinationgoa: "☀",
+      bollywoodluxury: "★",
       funbright: "★",
       midnightluxe: "✧",
       minimaljoy: "✦",
@@ -342,9 +358,43 @@ export default function Home() {
     };
   }, []);
 
-  function selectTemplate(newTemplate: string) {
+  function mapPresetEvents(
+    presetEvents: Array<{ name: string; time: string }>,
+    current: FormData
+  ) {
+    return presetEvents.map((ev) => ({
+      name: ev.name,
+      date: current.date,
+      time: ev.time,
+      venue: current.venue,
+      address: current.address,
+    }));
+  }
+
+  function selectTemplate(newTemplate: string, applyPresetDefaults = false) {
     setTemplate(newTemplate);
-    setForm((current) => ({ ...current, template: newTemplate }));
+    const preset = getTemplatePreset(newTemplate);
+    setForm((current) => {
+      const next: FormData = { ...current, template: newTemplate };
+      if (applyPresetDefaults && preset) {
+        next.layoutType = preset.defaultLayout;
+        if (!current.message.trim()) {
+          next.message = preset.defaultMessage;
+        }
+        if (current.events.length === 0) {
+          next.events = mapPresetEvents(preset.defaultEvents, current);
+        }
+      }
+      return next;
+    });
+  }
+
+  function applySubPreset(sub: CulturalSubPreset) {
+    setForm((current) => ({
+      ...current,
+      message: sub.defaultMessage,
+      events: mapPresetEvents(sub.defaultEvents, current),
+    }));
   }
 
   const update = (key: keyof FormData, value: string) => {
@@ -439,15 +489,10 @@ export default function Home() {
 
   const templates =
     form.eventType === "Birthday"
-      ? ["Fun & Bright", "Midnight Luxe", "Minimal Joy"]
-      : [
-          "Elegant Gold",
-          "Royal Indian",
-          "Modern Ivory",
-          "Garden Floral",
-          "Tamil Heritage",
-          "Temple Kalyanam",
-        ];
+      ? BIRTHDAY_TEMPLATES.map((t) => t.name)
+      : ["Elegant Gold", ...MARKETPLACE_PRESETS.map((p) => p.name)];
+
+  const activePreset = getTemplatePreset(template);
 
   const generatedSlug = useMemo(
     () => invitationSlug(form.firstName, form.secondName),
@@ -740,7 +785,7 @@ export default function Home() {
       {/* Stationery Showcase */}
       <LuxuryTemplateShowcase
         onSelectTemplate={(name) => {
-          update("template", name);
+          selectTemplate(name, true);
           setShowWizard(true);
         }}
         onOpenWizard={() => setShowWizard(true)}
@@ -1558,7 +1603,7 @@ export default function Home() {
                         <p className={styles.formHint}>A little visual soul for your big moment.</p>
                         <div className={styles.designList}>
                           {templates.map((name, index) => {
-                            const normKey = name.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+                            const normKey = resolveThemeKey(name).toLowerCase();
                             const swatchClass =
                               (styles as Record<string, string>)[`swatch_${normKey}`] ||
                               (styles as Record<string, string>)[`swatch${index}`];
@@ -1567,7 +1612,7 @@ export default function Home() {
                                 key={name}
                                 type="button"
                                 className={`${styles.designChoice} ${template === name ? styles.selectedChoice : ""}`}
-                                onClick={() => selectTemplate(name)}
+                                onClick={() => selectTemplate(name, true)}
                               >
                                 <span className={`${styles.designSwatch} ${swatchClass}`} />
                                 <div>
@@ -1579,6 +1624,38 @@ export default function Home() {
                             );
                           })}
                         </div>
+
+                        {activePreset?.subPresets && activePreset.subPresets.length > 0 && (
+                          <div style={{ marginTop: "16px", padding: "14px 16px", borderRadius: "12px", background: "#fbf6ed", border: "1px solid #e7dcc6" }}>
+                            <strong style={{ display: "block", fontSize: "13px", color: "#3a0d12", marginBottom: "4px" }}>
+                              Regional Ritual Preset ({activePreset.name})
+                            </strong>
+                            <small style={{ display: "block", fontSize: "12px", color: "#6d655b", marginBottom: "10px" }}>
+                              Optional: pre-fill traditional events &amp; invitation wording
+                            </small>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                              {activePreset.subPresets.map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => applySubPreset(sub)}
+                                  style={{
+                                    padding: "7px 12px",
+                                    borderRadius: "999px",
+                                    border: "1px solid #b8861b",
+                                    background: "#fff",
+                                    color: "#3a0d12",
+                                    fontSize: "12px",
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  {sub.label} · {sub.description}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         <div className={styles.musicBox}>
                           <div className={styles.musicHeader}>

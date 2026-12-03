@@ -111,6 +111,9 @@ export default function Dashboard() {
   }, [router]);
 
   async function signOut() {
+    try {
+      window.localStorage.removeItem("invite7-active-invitation-slug");
+    } catch {}
     await createSupabaseBrowserClient().auth.signOut();
     router.replace("/login");
   }
@@ -125,7 +128,15 @@ export default function Dashboard() {
     const targetSlug = searchSlug || cachedSlug || "";
 
     try {
-      const response = await fetch(`/api/invitations/mine${targetSlug ? `?slug=${encodeURIComponent(targetSlug)}` : ""}`);
+      let response = await fetch(`/api/invitations/mine${targetSlug ? `?slug=${encodeURIComponent(targetSlug)}` : ""}`);
+      if ((response.status === 403 || response.status === 404) && targetSlug) {
+        try {
+          window.localStorage.removeItem("invite7-active-invitation-slug");
+        } catch {}
+        if (!searchSlug) {
+          response = await fetch("/api/invitations/mine");
+        }
+      }
       if (!response.ok) {
         setLoadingInvitation(false);
         setRefreshing(false);

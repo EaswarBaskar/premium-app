@@ -115,18 +115,6 @@ export async function GET(request: Request) {
     return NextResponse.json(invitationToClient(latest), { headers: rateLimit.headers });
   }
 
-  // 5. If this user just logged in and has NO invitations linked yet,
-  // claim the most recently created invitation (e.g. created immediately before signing in)
-  const unclaimed = allLocal.filter((inv) => !inv.owner_id || inv.owner_id === "local-user");
-  if (unclaimed.length > 0) {
-    const latestUnclaimed = unclaimed[unclaimed.length - 1];
-    localStore.updateInvitation(latestUnclaimed.slug, { owner_id: user.id });
-    try {
-      await supabase.from("invitations").update({ owner_id: user.id }).eq("slug", latestUnclaimed.slug.toLowerCase());
-    } catch {}
-    return NextResponse.json(invitationToClient({ ...latestUnclaimed, owner_id: user.id }), { headers: rateLimit.headers });
-  }
-
-  // 6. User has no invitations yet.
+  // 5. User has no invitations yet (unclaimed invitations require an explicit slug).
   return NextResponse.json(null, { headers: rateLimit.headers });
 }

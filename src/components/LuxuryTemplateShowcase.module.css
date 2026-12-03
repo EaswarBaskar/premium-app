@@ -55,6 +55,36 @@
   transform: translateX(4px);
 }
 
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.filterPill {
+  border: 1px solid #ded7cb;
+  background: #faf7f2;
+  color: #5c564e;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filterPill:hover {
+  border-color: #b4945b;
+  color: #171615;
+}
+
+.filterPillActive {
+  background: #263b33;
+  border-color: #263b33;
+  color: #fdfaf3;
+}
+
 /* 3-Column Luxury Card Grid */
 .cardGrid {
   display: grid;
@@ -431,6 +461,100 @@
   background-image: 
     radial-gradient(circle at 50% 15%, rgba(212, 175, 55, 0.15) 0%, transparent 50%),
     radial-gradient(circle at 80% 80%, rgba(26, 38, 57, 0.4) 0%, transparent 60%);
+}
+
+/* Theme 4: South Indian Temple (Kumkum Maroon & Temple Brass Gold) */
+.themeTempleKalyanam {
+  --card-bg: #5a0c16;
+  --card-fg: #fbeccb;
+  --card-muted: #f3c6a5;
+  --card-accent: #f2c14e;
+  --card-accent-soft: rgba(242, 193, 78, 0.24);
+  --card-foil-border: rgba(242, 193, 78, 0.6);
+  --card-foil-subtle: rgba(242, 193, 78, 0.28);
+  --card-foil-gradient: linear-gradient(135deg, #fff4cc 0%, #f2c14e 50%, #c88d22 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 25%, rgba(242, 193, 78, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(138, 23, 39, 0.4) 0%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+/* Theme 5: Islamic Nikah (Deep Emerald & Champagne Arabesque Gold) */
+.themeIslamicNikah {
+  --card-bg: #0f3a2e;
+  --card-fg: #f7f2e4;
+  --card-muted: #c4d8ce;
+  --card-accent: #d9b86c;
+  --card-accent-soft: rgba(217, 184, 108, 0.24);
+  --card-foil-border: rgba(217, 184, 108, 0.55);
+  --card-foil-subtle: rgba(217, 184, 108, 0.25);
+  --card-foil-gradient: linear-gradient(135deg, #fff9e6 0%, #d9b86c 55%, #a88437 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 20%, rgba(217, 184, 108, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 50% 90%, rgba(0, 0, 0, 0.35) 0%, transparent 65%);
+}
+
+/* Theme 6: Christian Wedding (Pearl Ivory & Warm Taupe Gold) */
+.themeChristianWedding {
+  --card-bg: #f3efe6;
+  --card-fg: #2c3531;
+  --card-muted: #5f6964;
+  --card-accent: #9e8564;
+  --card-accent-soft: rgba(158, 133, 100, 0.18);
+  --card-foil-border: rgba(158, 133, 100, 0.45);
+  --card-foil-subtle: rgba(158, 133, 100, 0.22);
+  --card-foil-gradient: linear-gradient(135deg, #2c3531 0%, #5a4b38 55%, #9e8564 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.7) 0%, transparent 65%);
+}
+
+/* Theme 7: Destination Wedding Goa (Sunset Terracotta & Palm Gold) */
+.themeDestinationGoa {
+  --card-bg: #7f3225;
+  --card-fg: #fff7ee;
+  --card-muted: #f4d5be;
+  --card-accent: #eab676;
+  --card-accent-soft: rgba(234, 182, 118, 0.24);
+  --card-foil-border: rgba(234, 182, 118, 0.55);
+  --card-foil-subtle: rgba(234, 182, 118, 0.25);
+  --card-foil-gradient: linear-gradient(135deg, #fff5e8 0%, #eab676 55%, #c57b42 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(234, 182, 118, 0.2) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(167, 85, 63, 0.25) 0%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+/* Theme 8: Bollywood Luxury (Obsidian Plum & Spotlight Gold) */
+.themeBollywoodLuxury {
+  --card-bg: #1c1022;
+  --card-fg: #fdf3e7;
+  --card-muted: #d5bddc;
+  --card-accent: #e5b955;
+  --card-accent-soft: rgba(229, 185, 85, 0.25);
+  --card-foil-border: rgba(229, 185, 85, 0.58);
+  --card-foil-subtle: rgba(229, 185, 85, 0.28);
+  --card-foil-gradient: linear-gradient(135deg, #fff5d1 0%, #e5b955 48%, #ffd778 75%, #a87b1f 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 15%, rgba(229, 185, 85, 0.18) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(74, 24, 92, 0.35) 0%, transparent 65%);
+}
+
+/* Theme 9: Minimal Luxury (Warm Alabaster & Editorial Charcoal) */
+.themeMinimalLuxury {
+  --card-bg: #ebe7dd;
+  --card-fg: #232b28;
+  --card-muted: #5a635e;
+  --card-accent: #72816d;
+  --card-accent-soft: rgba(114, 129, 109, 0.16);
+  --card-foil-border: rgba(114, 129, 109, 0.42);
+  --card-foil-subtle: rgba(114, 129, 109, 0.2);
+  --card-foil-gradient: linear-gradient(135deg, #1b221f 0%, #3d4a44 60%, #72816d 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.6) 0%, transparent 65%);
 }
 
 @media (max-width: 960px) {

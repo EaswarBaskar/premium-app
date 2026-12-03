@@ -20,33 +20,26 @@ import RoyalScrollLayout from "@/components/layouts/RoyalScrollLayout";
 import MagazineEditorialLayout from "@/components/layouts/MagazineEditorialLayout";
 import ExportStudioModal from "@/components/ExportStudioModal";
 import { sanitizeUrl } from "@/lib/sanitize";
+import { resolveThemeKey } from "@/lib/templatePresets";
 
 export type Invite = { id?: string; slug?: string; eventType: string; firstName: string; secondName: string; age?: string; date: string; time: string; venue: string; address: string; maps: string; message: string; contact?: string; template?: string; coverPhotoUrl?: string; galleryUrls?: string[]; events?: InviteEvent[]; dressCode?: string; travelInfo?: string; musicUrl?: string; shagunUpi?: string; registryUrl?: string; expiresAt?: number; views?: number; viewsByPlace?: Record<string, number>; layoutType?: string; customDomain?: string; whiteLabel?: boolean };
 export type InviteEvent = { name: string; date: string; time: string; venue: string; address?: string };
 export type Wish = { id: string; name: string; message: string; createdAt: string };
 
 function themeName(template = "Elegant Gold") {
-  const norm = (template || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-  const map: Record<string, string> = {
-    elegantgold: "elegantGold",
-    royalindian: "royalIndian",
-    modernivory: "modernIvory",
-    gardenfloral: "gardenFloral",
-    tamilheritage: "tamilHeritage",
-    templekalyanam: "templeKalyanam",
-    funbright: "funBright",
-    midnightluxe: "midnightLuxe",
-    minimaljoy: "minimalJoy",
-  };
-  return map[norm] || "elegantGold";
+  return resolveThemeKey(template);
 }
 
 export const STATIONERY_THEMES = [
-  { id: "royalIndian", label: "Royal Kalyanam", icon: "👑" },
-  { id: "gardenFloral", label: "Garden Botanical", icon: "🌿" },
-  { id: "midnightLuxe", label: "Midnight Luxe", icon: "✨" },
+  { id: "royalIndian", label: "Palace Wedding", icon: "👑" },
+  { id: "templeKalyanam", label: "South Indian Temple", icon: "🪔" },
+  { id: "islamicNikah", label: "Islamic Nikah", icon: "☪️" },
+  { id: "christianWedding", label: "Christian Wedding", icon: "✝️" },
+  { id: "destinationGoa", label: "Destination Goa", icon: "🌴" },
+  { id: "bollywoodLuxury", label: "Bollywood Luxury", icon: "★" },
+  { id: "gardenFloral", label: "Floral Premium", icon: "🌿" },
+  { id: "modernIvory", label: "Minimal Luxury", icon: "✧" },
   { id: "elegantGold", label: "Elegant Gold", icon: "✦" },
-  { id: "templeKalyanam", label: "Temple Doors", icon: "🪔" },
 ];
 
 export const LAYOUT_OPTIONS = [
