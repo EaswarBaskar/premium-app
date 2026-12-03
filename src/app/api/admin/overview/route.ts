@@ -57,6 +57,25 @@ type ConversionMetric = {
 const INVITATION_OVERVIEW_COLUMNS =
   "id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
 
+const TEMPLATE_FILTER_CANONICAL: Record<string, string> = {
+  elegantgold: "Elegant Gold",
+  royalindian: "Royal Indian",
+  modernivory: "Modern Ivory",
+  gardenfloral: "Garden Floral",
+  funbright: "Fun & Bright",
+  midnightluxe: "Midnight Luxe",
+  minimaljoy: "Minimal Joy",
+};
+
+function normalizeTemplateKey(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function resolveTemplateFilter(filter: string): string {
+  const key = normalizeTemplateKey(filter);
+  return TEMPLATE_FILTER_CANONICAL[key] || filter;
+}
+
 function resolvePlacesMap(inv: RawAdminInvitation): Record<string, number> {
   if (inv.viewsByPlace && Object.keys(inv.viewsByPlace).length > 0) return inv.viewsByPlace;
   if (inv.views_by_place && typeof inv.views_by_place === "object") return inv.views_by_place;
@@ -199,7 +218,12 @@ export async function GET(request: Request) {
       const isExpired = expiryTime > 0 && expiryTime < now;
       if (statusFilter === "active" && isExpired) return false;
       if (statusFilter === "expired" && !isExpired) return false;
-      if (templateFilter !== "all" && (inv.template || "Elegant Gold") !== templateFilter) return false;
+      if (
+        templateFilter !== "all" &&
+        normalizeTemplateKey(inv.template || "Elegant Gold") !== normalizeTemplateKey(templateFilter)
+      ) {
+        return false;
+      }
       if (search) {
         const q = search.toLowerCase();
         const hay = `${inv.slug} ${inv.first_name || inv.firstName || ""} ${inv.second_name || inv.secondName || ""} ${inv.venue}`.toLowerCase();
@@ -262,7 +286,7 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false });
 
   if (templateFilter !== "all") {
-    invQuery = invQuery.eq("template", templateFilter);
+    invQuery = invQuery.ilike("template", resolveTemplateFilter(templateFilter));
   }
   if (statusFilter === "expired") {
     invQuery = invQuery.not("expires_at", "is", null).lt("expires_at", nowIso);
@@ -454,8 +478,14 @@ export async function PATCH(request: Request) {
 
     const localInvs = localStore.getAllInvitations() as Array<ExtendedInvitationRecord & Record<string, unknown>>;
     const localRsvps = localStore.getRsvps();
+    const localSlugs = Array.from(
+      new Set(localInvs.map((i) => (i.slug || "").toLowerCase()).filter(Boolean))
+    );
 
-    const { data: existingInvs } = await supabase.from("invitations").select("id, slug");
+    const { data: existingInvs } =
+      localSlugs.length > 0
+        ? await supabase.from("invitations").select("id, slug").in("slug", localSlugs)
+        : { data: [] };
     const slugToUuid = new Map<string, string>();
     const localIdToUuid = new Map<string, string>();
 
