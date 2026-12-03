@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { invitationToClient } from "@/lib/invitations";
 import { localStore } from "@/lib/local-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { canAccessInvitation } from "@/lib/auth-guards";
 import { sanitizeSlug } from "@/lib/sanitize";
 
 export async function GET(request: Request) {
@@ -53,20 +54,12 @@ export async function GET(request: Request) {
     try {
       const { data, error } = await supabase.from("invitations").select("*").eq("slug", requestedSlug).maybeSingle();
       if (!error && data) {
-        // Enforce ownership check: do NOT allow reading or claiming another user's invitation!
-        if (data.owner_id && data.owner_id !== user.id && data.owner_id !== "local-user") {
+        // Enforce fail-closed ownership check: do NOT allow reading or claiming unowned/other invitations
+        if (!canAccessInvitation(data.owner_id, user.id, false, false)) {
           return NextResponse.json(
             { error: "Access denied. You do not own this invitation." },
             { status: 403, headers: rateLimit.headers }
           );
-        }
-
-        // If owner_id is missing or "local-user", claim it for this newly authenticated user
-        if (!data.owner_id || data.owner_id === "local-user") {
-          try {
-            await supabase.from("invitations").update({ owner_id: user.id }).eq("id", data.id);
-            data.owner_id = user.id;
-          } catch {}
         }
         const merged = { ...local, ...data };
         if (!merged.contact && local?.contact) merged.contact = local.contact;
@@ -77,14 +70,13 @@ export async function GET(request: Request) {
 
     // Check localStore fallback
     if (local) {
-      if (local.owner_id && local.owner_id !== user.id && local.owner_id !== "local-user") {
+      if (!canAccessInvitation(local.owner_id, user.id, false, false)) {
         return NextResponse.json(
           { error: "Access denied. You do not own this invitation." },
           { status: 403, headers: rateLimit.headers }
         );
       }
-      localStore.updateInvitation(requestedSlug, { owner_id: user.id });
-      return NextResponse.json(invitationToClient({ ...local, owner_id: user.id }), { headers: rateLimit.headers });
+      return NextResponse.json(invitationToClient(local), { headers: rateLimit.headers });
     }
   }
 

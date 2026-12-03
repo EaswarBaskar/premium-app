@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { extractSubdomainSlug, isPlatformHost, normalizeHostname } from "@/lib/domains";
+import {
+  isAllowedOrigin,
+  safeEqualConstantTime,
+  verifyAdminSessionEdge,
+} from "@/lib/proxy-security";
 
 function redirectWithNext(request: NextRequest) {
   const loginUrl = new URL("/login", request.url);
@@ -9,33 +14,25 @@ function redirectWithNext(request: NextRequest) {
   return NextResponse.redirect(loginUrl);
 }
 
-function hasAdminCredentials(request: NextRequest): boolean {
-  const sessionCookie = request.cookies.get("traxva_admin_session")?.value;
-  const authHeader = request.headers.get("authorization");
+async function verifyAdminCredentials(request: NextRequest): Promise<boolean> {
+  const configuredPasscode = process.env.ADMIN_PASSCODE?.trim();
+  if (!configuredPasscode) return false;
+
   const headerPasscode = request.headers.get("x-admin-passcode")?.trim();
-
-  // Reject immediately if no credentials are provided
-  if (!sessionCookie && !authHeader && !headerPasscode) {
-    return false;
+  if (headerPasscode && safeEqualConstantTime(headerPasscode, configuredPasscode)) {
+    return true;
   }
 
-  // Verify structure: <base36-timestamp>.<32-char hex nonce>.<64-char hex hmac>
-  if (sessionCookie) {
-    const parts = sessionCookie.split(".");
-    if (parts.length === 3 && parts[0].length >= 4 && parts[1].length === 32 && parts[2].length === 64) {
-      return true;
-    }
-  }
-
+  const authHeader = request.headers.get("authorization");
   if (authHeader?.startsWith("Bearer ")) {
     const token = authHeader.slice(7).trim();
-    const parts = token.split(".");
-    if (parts.length === 3 && parts[0].length >= 4 && parts[1].length === 32 && parts[2].length === 64) {
+    if (await verifyAdminSessionEdge(token, configuredPasscode)) {
       return true;
     }
   }
 
-  if (headerPasscode && headerPasscode.length >= 6) {
+  const sessionCookie = request.cookies.get("traxva_admin_session")?.value;
+  if (sessionCookie && (await verifyAdminSessionEdge(sessionCookie, configuredPasscode))) {
     return true;
   }
 
@@ -54,11 +51,11 @@ function applySecurityHeaders(res: NextResponse): NextResponse {
   return res;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   let response = NextResponse.next({ request });
 
-  // 0. Subdomain & Custom Domain Routing for Invitations (e.g. aarav-meera.traxva.com or aaravandmeera.com)
+  // 0. Subdomain & Custom Domain Routing for Invitations
   if (
     !pathname.startsWith("/api/") &&
     !pathname.startsWith("/_next/") &&
@@ -111,26 +108,20 @@ export async function middleware(request: NextRequest) {
   ) {
     const origin = request.headers.get("origin");
     const host = request.headers.get("host");
-    if (origin && host) {
-      try {
-        const originUrl = new URL(origin);
-        if (originUrl.host !== host && !originUrl.host.includes("localhost") && !originUrl.host.includes("127.0.0.1")) {
-          return applySecurityHeaders(
-            NextResponse.json(
-              { error: "Forbidden: Cross-origin request blocked." },
-              { status: 403 }
-            )
-          );
-        }
-      } catch {}
+    if (origin && host && !isAllowedOrigin(origin, host)) {
+      return applySecurityHeaders(
+        NextResponse.json(
+          { error: "Forbidden: Cross-origin request blocked." },
+          { status: 403 }
+        )
+      );
     }
   }
 
   // 2. Admin API Route Protection
   if (pathname.startsWith("/api/admin")) {
-    // Public authentication status/login endpoint
     if (pathname !== "/api/admin/auth") {
-      if (!hasAdminCredentials(request)) {
+      if (!(await verifyAdminCredentials(request))) {
         return applySecurityHeaders(
           NextResponse.json(
             { error: "Unauthorized. Administrator authentication required." },
@@ -145,7 +136,7 @@ export async function middleware(request: NextRequest) {
   // 3. Admin Page Lock Protection
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const configuredPasscode = process.env.ADMIN_PASSCODE?.trim();
-    if (configuredPasscode && !hasAdminCredentials(request)) {
+    if (configuredPasscode && !(await verifyAdminCredentials(request))) {
       // Let the client page render the admin passcode lock screen
     }
   }
@@ -159,7 +150,6 @@ export async function middleware(request: NextRequest) {
     process.env.SUPABASE_ANON_KEY;
 
   if (!url || !key) {
-    // When Supabase is not configured, allow local demo mode to operate smoothly
     return applySecurityHeaders(response);
   }
 

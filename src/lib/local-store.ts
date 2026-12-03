@@ -43,7 +43,9 @@ function loadDb(): LocalDb {
 
 function saveDb(data: LocalDb) {
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf-8");
+    const tmpFile = `${DB_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), "utf-8");
+    fs.renameSync(tmpFile, DB_FILE);
   } catch {}
 }
 

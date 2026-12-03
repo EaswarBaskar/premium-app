@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
+import { canAccessInvitation } from "@/lib/auth-guards";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeSlug } from "@/lib/sanitize";
 
@@ -75,7 +76,7 @@ export async function GET(request: Request) {
 
       if (inv) {
         // Enforce IDOR protection: only the owner or an admin can view RSVPs
-        if (!isAdmin && inv.owner_id && inv.owner_id !== user?.id) {
+        if (!canAccessInvitation(inv.owner_id, user?.id, isAdmin, false)) {
           return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
         }
         invitationIds = [inv.id];
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
 
     const localInv = localStore.getInvitationBySlug(slug);
     if (localInv) {
-      if (!isAdmin && localInv.owner_id && localInv.owner_id !== "local-user" && localInv.owner_id !== user?.id) {
+      if (!canAccessInvitation(localInv.owner_id, user?.id, isAdmin, !supabase)) {
         return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
       }
       if (!invitationIds.includes(localInv.id)) {
@@ -94,7 +95,7 @@ export async function GET(request: Request) {
   } else if (isAdmin) {
     // Admin can view all RSVPs
     try {
-      const { data: allInvites } = await supabase.from("invitations").select("id");
+      const { data: allInvites } = await supabase.from("invitations").select("id").limit(500);
       invitationIds = (allInvites || []).map((row: { id: string }) => row.id);
     } catch {}
   } else if (user) {
@@ -182,7 +183,7 @@ async function verifyRsvpOwnership(request: Request, rsvpId: string) {
 
   if (rsvpRow) {
     const ownerId = (rsvpRow.invitations as { owner_id?: string | null } | null)?.owner_id;
-    if (!isAdmin && ownerId && ownerId !== user?.id) {
+    if (!canAccessInvitation(ownerId, user?.id, isAdmin, false)) {
       return { ok: false as const, status: 403, error: "Access denied." };
     }
   }
@@ -211,9 +212,10 @@ export async function PATCH(request: Request) {
   localStore.updateRsvpCheckIn(id, checkedIn);
 
   if (auth.supabase) {
-    try {
-      await auth.supabase.from("rsvps").update({ checked_in: checkedIn }).eq("id", id);
-    } catch {}
+    const { error } = await auth.supabase.from("rsvps").update({ checked_in: checkedIn }).eq("id", id);
+    if (error) {
+      return NextResponse.json({ error: "Failed to update RSVP check-in." }, { status: 500, headers: rateLimit.headers });
+    }
   }
 
   return NextResponse.json({ ok: true, id, checkedIn }, { headers: rateLimit.headers });
@@ -239,9 +241,10 @@ export async function DELETE(request: Request) {
 
   localStore.deleteRsvp(id);
   if (auth.supabase) {
-    try {
-      await auth.supabase.from("rsvps").delete().eq("id", id);
-    } catch {}
+    const { error } = await auth.supabase.from("rsvps").delete().eq("id", id);
+    if (error) {
+      return NextResponse.json({ error: "Failed to delete RSVP." }, { status: 500, headers: rateLimit.headers });
+    }
   }
 
   return NextResponse.json({ ok: true, id }, { headers: rateLimit.headers });

@@ -411,9 +411,10 @@ export async function DELETE(request: Request) {
   if (rsvpId) {
     const supabase = getSupabaseAdmin();
     if (supabase) {
-      try {
-        await supabase.from("rsvps").delete().eq("id", rsvpId);
-      } catch {}
+      const { error } = await supabase.from("rsvps").delete().eq("id", rsvpId);
+      if (error) {
+        return NextResponse.json({ error: "Failed to delete RSVP." }, { status: 500, headers: rateLimit.headers });
+      }
     }
     localStore.deleteRsvp(rsvpId);
     return NextResponse.json({ success: true }, { headers: rateLimit.headers });
@@ -433,9 +434,10 @@ export async function DELETE(request: Request) {
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    try {
-      await supabase.from("invitations").delete().eq("slug", slug.toLowerCase());
-    } catch {}
+    const { error } = await supabase.from("invitations").delete().eq("slug", slug.toLowerCase());
+    if (error) {
+      return NextResponse.json({ error: "Failed to delete invitation." }, { status: 500, headers: rateLimit.headers });
+    }
   }
 
   // Always delete from local store to guarantee dual-write synchronization
@@ -461,13 +463,37 @@ export async function PATCH(request: Request) {
   const { slug: rawSlug, action = "extend", extraDays = 7 } = body;
 
   if (action === "update_ad_settings") {
-    const current = localStore.getAdSettings();
+    const supabase = getSupabaseAdmin();
+    let current = localStore.getAdSettings();
+    if (supabase) {
+      try {
+        const { data: existingRow } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "ad_settings")
+          .maybeSingle();
+        if (existingRow?.value) {
+          current = sanitizeAdPlanSettings(existingRow.value);
+        }
+      } catch {}
+    }
+
     const nextSettings = sanitizeAdPlanSettings({
       ...current,
       ...(body.adSettings || {}),
     });
+
+    if (supabase) {
+      const { error: upsertErr } = await supabase
+        .from("app_settings")
+        .upsert({ key: "ad_settings", value: nextSettings, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      if (upsertErr) {
+        return NextResponse.json({ error: "Failed to save ad settings." }, { status: 500, headers: rateLimit.headers });
+      }
+    }
+
     const saved = localStore.saveAdSettings(nextSettings);
-    return NextResponse.json({ success: true, adSettings: saved }, { headers: rateLimit.headers });
+    return NextResponse.json({ success: true, adSettings: supabase ? nextSettings : saved }, { headers: rateLimit.headers });
   }
 
   if (action === "sync_local") {
@@ -595,14 +621,25 @@ export async function PATCH(request: Request) {
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    try {
-      const { data: inv } = await supabase.from("invitations").select("expires_at, plan").eq("slug", slug.toLowerCase()).single();
-      const currentExpiry = inv?.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
-      const newExpiry = new Date(Math.max(Date.now(), currentExpiry) + days * 86400000).toISOString();
-      const nextPlan = !inv?.plan || inv.plan === "starter" ? "signature" : inv.plan;
-      await supabase.from("invitations").update({ expires_at: newExpiry, plan: nextPlan }).eq("slug", slug.toLowerCase());
-      return NextResponse.json({ success: true, expiresAt: newExpiry, plan: nextPlan }, { headers: rateLimit.headers });
-    } catch {}
+    const { data: inv, error: fetchErr } = await supabase
+      .from("invitations")
+      .select("expires_at, plan")
+      .eq("slug", slug.toLowerCase())
+      .single();
+    if (fetchErr || !inv) {
+      return NextResponse.json({ error: "Invitation not found in database." }, { status: 404, headers: rateLimit.headers });
+    }
+    const currentExpiry = inv.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
+    const newExpiry = new Date(Math.max(Date.now(), currentExpiry) + days * 86400000).toISOString();
+    const nextPlan = !inv.plan || inv.plan === "starter" ? "signature" : inv.plan;
+    const { error: updateErr } = await supabase
+      .from("invitations")
+      .update({ expires_at: newExpiry, plan: nextPlan })
+      .eq("slug", slug.toLowerCase());
+    if (updateErr) {
+      return NextResponse.json({ error: "Failed to extend invitation validity." }, { status: 500, headers: rateLimit.headers });
+    }
+    return NextResponse.json({ success: true, expiresAt: newExpiry, plan: nextPlan }, { headers: rateLimit.headers });
   }
 
   return NextResponse.json({ success: true, expiresAt: localExpiry }, { headers: rateLimit.headers });

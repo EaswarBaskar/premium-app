@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { localStore } from "@/lib/local-store";
+import { isSafeExternalUrl } from "@/lib/sanitize";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -26,7 +27,7 @@ async function resolveCoverPhoto(url?: string | null): Promise<string | null> {
     return trimmed;
   }
 
-  if (!/^https?:\/\//i.test(trimmed)) {
+  if (!isSafeExternalUrl(trimmed)) {
     return null;
   }
 
@@ -72,11 +73,10 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
       : `${data.first_name} & ${data.second_name}`
     : "Your invitation";
   const eventType = data?.event_type || "Celebration";
+  const parsedDate = data?.date ? new Date(`${data.date}T12:00:00`) : null;
   const date =
-    data && data.date
-      ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(
-          new Date(`${data.date}T12:00:00`)
-        )
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(parsedDate)
       : "A moment worth sharing";
   const venue = data?.venue || "";
 

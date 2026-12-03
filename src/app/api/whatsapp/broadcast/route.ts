@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
+import { canAccessInvitation } from "@/lib/auth-guards";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizePhone, sanitizeSlug, sanitizeText } from "@/lib/sanitize";
 
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
         .eq("slug", slug.toLowerCase())
         .maybeSingle();
 
-      if (inv && inv.owner_id && inv.owner_id !== user.id) {
+      if (!inv || !canAccessInvitation(inv.owner_id, user.id, false, false)) {
         return NextResponse.json(
           { error: "Access denied. You can only send broadcasts for invitations you own." },
           { status: 403, headers: rateLimit.headers }
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const origin = process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(request.url).origin || "http://localhost:3000";
   const metaToken = process.env.META_WHATSAPP_TOKEN;
   const metaPhoneId = process.env.META_WHATSAPP_PHONE_ID;
   const twilioSid = process.env.TWILIO_ACCOUNT_SID;

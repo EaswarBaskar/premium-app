@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { invitationToClient } from "@/lib/invitations";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
+import { canAccessInvitation, resolveAllowedPlan } from "@/lib/auth-guards";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeImageUrl, sanitizeSlug, sanitizeText, sanitizeUrl, sanitizeUpi, sanitizePhone } from "@/lib/sanitize";
 import { canUseCustomDomain, canUseWhiteLabel, isValidCustomDomain, normalizeHostname } from "@/lib/domains";
@@ -34,19 +35,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     try {
       const { data } = await supabase.from("invitations").select("*").eq("slug", slug.toLowerCase()).maybeSingle();
       if (data) {
+        const { error: rpcErr } = await supabase.rpc("increment_invitation_views", {
+          p_slug: slug.toLowerCase(),
+          p_place: place,
+        });
+        if (rpcErr) {
+          // Fallback if RPC is not yet deployed in Supabase
+          await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
+        }
         const currentPlaces =
           data.views_by_place && typeof data.views_by_place === "object"
             ? { ...(data.views_by_place as Record<string, number>) }
             : {};
         currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
-        const { error: viewErr } = await supabase
-          .from("invitations")
-          .update({ views: (data.views || 0) + 1, views_by_place: currentPlaces })
-          .eq("id", data.id);
-        if (viewErr) {
-          await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
-        }
-        const merged = { ...local, ...data, views_by_place: currentPlaces };
+        const merged = { ...local, ...data, views: (data.views || 0) + 1, views_by_place: currentPlaces };
         if (!merged.contact && local?.contact) merged.contact = local.contact;
         return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
       }
@@ -108,7 +110,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
     if (existingInvite) {
       existingPlanFromDb = existingInvite.plan || null;
-      if (!isAdmin && existingInvite.owner_id && existingInvite.owner_id !== userId) {
+      if (!canAccessInvitation(existingInvite.owner_id, userId, isAdmin, false)) {
         return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
       }
       if (!isAdmin && existingInvite.expires_at && new Date(existingInvite.expires_at).getTime() < Date.now()) {
@@ -123,7 +125,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   // Check local store ownership and expiry
   const localTarget = localStore.getInvitationBySlug(slug);
   if (localTarget) {
-    if (!isAdmin && localTarget.owner_id && localTarget.owner_id !== "local-user" && localTarget.owner_id !== userId) {
+    if (!canAccessInvitation(localTarget.owner_id, userId, isAdmin, !supabase)) {
       return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
     }
     if (!isAdmin && localTarget.expires_at && new Date(localTarget.expires_at).getTime() < Date.now()) {
@@ -166,11 +168,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   if (typeof rawBody.template === "string") sanitizedUpdates.template = sanitizeText(rawBody.template, 50);
 
   const planInput = rawBody.plan;
-  if (typeof planInput === "string") {
-    const p = planInput.toLowerCase().trim();
-    if (["starter", "signature", "keepsake"].includes(p)) {
-      sanitizedUpdates.plan = p;
-    }
+  if (typeof planInput === "string" && isAdmin) {
+    sanitizedUpdates.plan = resolveAllowedPlan(planInput, isAdmin);
   }
 
   const layoutInput = rawBody.layout_type ?? rawBody.layoutType;
@@ -287,20 +286,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
   // Update Supabase
   if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("invitations")
-        .update(sanitizedUpdates)
-        .eq("slug", slug.toLowerCase())
-        .select()
-        .maybeSingle();
+    const { data, error } = await supabase
+      .from("invitations")
+      .update(sanitizedUpdates)
+      .eq("slug", slug.toLowerCase())
+      .select()
+      .maybeSingle();
 
-      if (!error && data) {
-        const merged = { ...localUpdated, ...data };
-        if (!merged.contact && localUpdated?.contact) merged.contact = localUpdated.contact;
-        return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
-      }
-    } catch {}
+    if (error) {
+      return NextResponse.json(
+        { error: "Failed to update invitation in database." },
+        { status: 500, headers: rateLimit.headers }
+      );
+    }
+    if (data) {
+      const merged = { ...localUpdated, ...data };
+      if (!merged.contact && localUpdated?.contact) merged.contact = localUpdated.contact;
+      return NextResponse.json(invitationToClient(merged), { headers: rateLimit.headers });
+    }
   }
 
   if (!localUpdated) {

@@ -110,3 +110,71 @@ export function sanitizePhone(rawPhone: unknown): string {
   const digits = trimmed.replace(/\D/g, "");
   return hasPlus ? `+${digits}` : digits;
 }
+
+function isPrivateOrReservedIpv4(ip: string): boolean {
+  const parts = ip.split(".").map((n) => Number(n));
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true; // Link-local / cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918
+  if (a === 192 && b === 168) return true; // RFC1918
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  return false;
+}
+
+/**
+ * Validates that a URL is a public http(s) endpoint and not a private, loopback,
+ * link-local, or internal host (SSRF protection for server-side fetches).
+ */
+export function isSafeExternalUrl(rawUrl: string): boolean {
+  if (typeof rawUrl !== "string") return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return false;
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return false;
+
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return false;
+  }
+
+  // Block IPv4 addresses in private/reserved ranges
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+    return !isPrivateOrReservedIpv4(host);
+  }
+
+  // Block IPv6 loopback, link-local, unique-local, and unspecified
+  if (host.includes(":")) {
+    if (
+      host === "::1" ||
+      host === "::" ||
+      host.startsWith("fe80:") ||
+      host.startsWith("fc") ||
+      host.startsWith("fd") ||
+      host.startsWith("::ffff:127.") ||
+      host.startsWith("::ffff:10.") ||
+      host.startsWith("::ffff:169.254.") ||
+      host.startsWith("::ffff:192.168.")
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}

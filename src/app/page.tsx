@@ -33,7 +33,7 @@ import {
   X,
 } from "lucide-react";
 import styles from "./page.module.css";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/browser";
 import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
@@ -349,12 +349,14 @@ export default function Home() {
     } else if (typeof window !== "undefined" && (window.location.hash === "#wizard" || window.location.search.includes("create=true"))) {
       queueMicrotask(() => setShowWizard(true));
     }
-    createSupabaseBrowserClient()
-      .auth.getUser()
-      .then(({ data }) => {
-        setIsLoggedIn(Boolean(data.user));
-      })
-      .catch(() => setIsLoggedIn(false));
+    if (isSupabaseConfigured) {
+      createSupabaseBrowserClient()
+        .auth.getUser()
+        .then(({ data }) => {
+          setIsLoggedIn(Boolean(data.user));
+        })
+        .catch(() => setIsLoggedIn(false));
+    }
 
     // Scroll listener for sticky adaptive navbar
     const handleScroll = () => {

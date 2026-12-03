@@ -35,20 +35,42 @@ export interface RateLimitResult {
   headers: Record<string, string>;
 }
 
+const IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+const IPV6_RE = /^[0-9a-fA-F:]+$/;
+
+function isValidIp(candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.length > 45) return false;
+  if (IPV4_RE.test(trimmed)) {
+    return trimmed.split(".").every((octet) => {
+      const n = Number(octet);
+      return n >= 0 && n <= 255;
+    });
+  }
+  return trimmed.includes(":") && IPV6_RE.test(trimmed);
+}
+
 /**
- * Extracts a dependable client IP from proxy headers.
+ * Extracts a client IP, preferring trusted platform-set headers over user-spoofable headers.
  */
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0].trim();
-    if (first) return first;
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0].trim();
+    if (isValidIp(first)) return first;
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
 
   const cfConnectingIp = request.headers.get("cf-connecting-ip")?.trim();
-  if (cfConnectingIp) return cfConnectingIp;
+  if (cfConnectingIp && isValidIp(cfConnectingIp)) return cfConnectingIp;
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp && isValidIp(realIp)) return realIp;
+
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(isValidIp);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
 
   return "127.0.0.1";
 }

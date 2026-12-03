@@ -92,11 +92,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
     }
 
-    if (isStarterPlan(invite.plan)) {
-    return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
-  }
-
-  const closedReason = checkEventClosed(invite.expires_at, invite.date);
+    const closedReason = checkEventClosed(invite.expires_at, invite.date);
     if (closedReason) {
       return NextResponse.json({ error: closedReason }, { status: 410, headers: rateLimit.headers });
     }

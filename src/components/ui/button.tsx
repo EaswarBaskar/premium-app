@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "outline" | "secondary" | "ghost";
   size?: "default" | "sm" | "lg" | "icon";
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
 export function buttonVariants({
@@ -35,10 +36,6 @@ export function buttonVariants({
   return cn(base, variants[variant], sizes[size], className);
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, type = "button", ...props }, ref) => (
-    <button ref={ref} type={type} className={buttonVariants({ variant, size, className })} {...props} />
-  ),
-);
-
-Button.displayName = "Button";
+export function Button({ className, variant, size, type = "button", ref, ...props }: ButtonProps) {
+  return <button ref={ref} type={type} className={buttonVariants({ variant, size, className })} {...props} />;
+}

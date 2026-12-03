@@ -253,7 +253,12 @@ export async function storeMediaAsset(params: {
     }
   }
 
-  // 3. Local/demo fallback
+  // 3. Only allow data-url fallback in local demo mode (when neither R2 nor Supabase is configured)
+  const r2Configured = Boolean(getR2Config());
+  if (r2Configured || supabase) {
+    throw new Error("Media storage upload failed. Please try again.");
+  }
+
   const dataUrl = `data:${contentType};base64,${buffer.toString("base64")}`;
   return { url: dataUrl, provider: "data-url" };
 }

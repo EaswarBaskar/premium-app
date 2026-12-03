@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { verifyAdminAuth } from "@/lib/admin-auth";
+import { resolveAllowedPlan } from "@/lib/auth-guards";
 import { sanitizeImageUrl, sanitizePhone, sanitizeText, sanitizeUpi, sanitizeUrl } from "@/lib/sanitize";
 
 function slugPart(value: unknown) {
@@ -98,9 +100,10 @@ export async function POST(request: Request) {
     );
   }
 
-  // Plan and Layout restriction
-  const rawPlan = String(body.plan || "starter").toLowerCase().trim();
-  const plan = ["starter", "signature", "keepsake"].includes(rawPlan) ? rawPlan : "starter";
+  const isAdmin = await verifyAdminAuth(request);
+
+  // Plan and Layout restriction (prevent client-side escalation to paid tiers)
+  const plan = resolveAllowedPlan(body.plan, isAdmin);
 
   const rawLayout = String(body.layoutType || "classic").toLowerCase().trim();
   const layoutType = ["classic", "cinematic", "cartoon", "royalscroll", "magazine"].includes(rawLayout)
@@ -195,6 +198,12 @@ export async function POST(request: Request) {
 
   const authClient = await createSupabaseServerClient();
   const { data: { user } } = await authClient.auth.getUser();
+  if (!isAdmin && !user) {
+    return NextResponse.json(
+      { error: "Authentication required to create an invitation." },
+      { status: 401, headers: rateLimit.headers }
+    );
+  }
   const ownerId = user?.id || null;
 
   const fullPayload: Record<string, unknown> = {
@@ -236,7 +245,7 @@ export async function POST(request: Request) {
       delete payloadToInsert[missingColMatch[1]];
       insertRes = await supabase.from("invitations").insert(payloadToInsert).select("id, slug").single();
     } else {
-      const coreKeys = ["slug", "event_type", "first_name", "second_name", "age", "date", "time", "venue", "address", "maps", "message", "template", "plan", "expires_at"];
+      const coreKeys = ["owner_id", "slug", "event_type", "first_name", "second_name", "age", "date", "time", "venue", "address", "maps", "message", "template", "plan", "expires_at"];
       Object.keys(payloadToInsert).forEach((k) => {
         if (!coreKeys.includes(k)) delete payloadToInsert[k];
       });
@@ -248,15 +257,11 @@ export async function POST(request: Request) {
   const { data, error } = insertRes;
 
   if (error || !data) {
-    const fallbackRecord = {
-      id: crypto.randomUUID(),
-      owner_id: ownerId || "local-user",
-      created_at: new Date().toISOString(),
-      views: 0,
-      ...fullPayload,
-    };
-    localStore.saveInvitation(fallbackRecord as unknown as ExtendedInvitationRecord);
-    return NextResponse.json({ id: fallbackRecord.id, slug }, { headers: rateLimit.headers });
+    console.error("Supabase invitation insert failed:", error?.message);
+    return NextResponse.json(
+      { error: "Failed to save invitation. Please try again." },
+      { status: 500, headers: rateLimit.headers }
+    );
   }
 
   const localRecord = {

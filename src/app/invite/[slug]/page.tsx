@@ -4,7 +4,13 @@ import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { invitationToClient } from "@/lib/invitations";
 import { localStore } from "@/lib/local-store";
-import { hasSubstantiveInviteContent, isDemoInviteSlug, isInviteExpired, resolveInviteAdsAllowed } from "@/lib/ads";
+import {
+  hasSubstantiveInviteContent,
+  isDemoInviteSlug,
+  isInviteExpired,
+  resolveInviteAdsAllowed,
+  sanitizeAdPlanSettings,
+} from "@/lib/ads";
 import InviteClient, { Invite, Wish } from "./InviteClient";
 
 const DEMO_INVITE: Invite = {
@@ -178,18 +184,13 @@ export default async function InvitationPage({
     localStore.incrementViews(slug, guestName, place);
   } else {
     try {
-      const { data } = await supabase.from("invitations").select("id, views, views_by_place").eq("slug", slug.toLowerCase()).maybeSingle();
-      if (data) {
-        const currentPlaces =
-          data.views_by_place && typeof data.views_by_place === "object"
-            ? { ...(data.views_by_place as Record<string, number>) }
-            : {};
-        currentPlaces[place] = (Number(currentPlaces[place]) || 0) + 1;
-        const { error: viewErr } = await supabase
-          .from("invitations")
-          .update({ views: (data.views || 0) + 1, views_by_place: currentPlaces })
-          .eq("id", data.id);
-        if (viewErr) {
+      const { error: rpcErr } = await supabase.rpc("increment_invitation_views", {
+        p_slug: slug.toLowerCase(),
+        p_place: place,
+      });
+      if (rpcErr) {
+        const { data } = await supabase.from("invitations").select("id, views").eq("slug", slug.toLowerCase()).maybeSingle();
+        if (data) {
           await supabase.from("invitations").update({ views: (data.views || 0) + 1 }).eq("id", data.id);
         }
       }
@@ -199,7 +200,19 @@ export default async function InvitationPage({
   const invite = await getInvite(slug, sp.theme);
   if (!invite) notFound();
   const wishes = await getWishes(slug, invite.id);
-  const adSettings = localStore.getAdSettings();
+  let adSettings = localStore.getAdSettings();
+  if (supabase) {
+    try {
+      const { data: settingsRow } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "ad_settings")
+        .maybeSingle();
+      if (settingsRow?.value) {
+        adSettings = sanitizeAdPlanSettings(settingsRow.value);
+      }
+    } catch {}
+  }
   const adsAllowed = resolveInviteAdsAllowed(invite, slug, adSettings);
 
   return <InviteClient invite={invite} slug={slug.toLowerCase()} initialWishes={wishes} adsAllowed={adsAllowed} />;

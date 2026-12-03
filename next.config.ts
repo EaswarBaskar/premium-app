@@ -68,19 +68,21 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    const allowedOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    const apiHeaders = [
+      ...(allowedOrigin ? [{ key: "Access-Control-Allow-Origin", value: allowedOrigin }] : []),
+      { key: "Access-Control-Allow-Methods", value: "GET, POST, PATCH, DELETE, OPTIONS" },
+      { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization, X-Admin-Passcode" },
+    ];
+
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
       },
       {
-        // Controlled CORS headers for API routes
         source: "/api/:path*",
-        headers: [
-          { key: "Access-Control-Allow-Origin", value: process.env.NEXT_PUBLIC_APP_URL || "*" },
-          { key: "Access-Control-Allow-Methods", value: "GET, POST, PATCH, DELETE, OPTIONS" },
-          { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization, X-Admin-Passcode" },
-        ],
+        headers: apiHeaders,
       },
     ];
   },

@@ -133,3 +133,37 @@ $$;
 
 revoke all on function public.get_admin_overview_metrics() from public, anon, authenticated;
 grant execute on function public.get_admin_overview_metrics() to service_role;
+
+-- Key-value settings store (e.g. ad_settings)
+create table if not exists public.app_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.app_settings enable row level security;
+
+-- Atomic view & place-counter increment RPC to prevent lost updates under concurrency
+create or replace function public.increment_invitation_views(p_slug text, p_place text default 'India')
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  v_place text := coalesce(nullif(trim(p_place), ''), 'India');
+begin
+  update public.invitations
+  set
+    views = coalesce(views, 0) + 1,
+    views_by_place = jsonb_set(
+      coalesce(views_by_place, '{}'::jsonb),
+      array[v_place],
+      to_jsonb(coalesce((views_by_place->>v_place)::int, 0) + 1),
+      true
+    )
+  where slug = lower(trim(p_slug));
+end;
+$$;
+
+revoke all on function public.increment_invitation_views(text, text) from public;
+grant execute on function public.increment_invitation_views(text, text) to service_role;

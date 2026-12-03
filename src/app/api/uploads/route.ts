@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
+import { verifyAdminAuth } from "@/lib/admin-auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getMaxSizeBytes,
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
 
   let ownerId: string | null = null;
   if (getSupabaseAdmin()) {
+    const isAdmin = await verifyAdminAuth(request);
     try {
       const authClient = await createSupabaseServerClient();
       const {
@@ -79,21 +81,33 @@ export async function POST(request: Request) {
       } = await authClient.auth.getUser();
       ownerId = user?.id || null;
     } catch {}
+
+    if (!isAdmin && !ownerId) {
+      return NextResponse.json(
+        { error: "Authentication required to upload media assets." },
+        { status: 401, headers: rateLimit.headers }
+      );
+    }
   }
 
-  const stored = await storeMediaAsset({
-    buffer,
-    contentType: normalizedMime,
-    originalName: file.name,
-    ownerId,
-  });
+  try {
+    const stored = await storeMediaAsset({
+      buffer,
+      contentType: normalizedMime,
+      originalName: file.name,
+      ownerId,
+    });
 
-  return NextResponse.json(
-    {
-      url: stored.url,
-      provider: stored.provider,
-      mediaType: isAudioMime(normalizedMime) ? "audio" : "image",
-    },
-    { headers: rateLimit.headers }
-  );
+    return NextResponse.json(
+      {
+        url: stored.url,
+        provider: stored.provider,
+        mediaType: isAudioMime(normalizedMime) ? "audio" : "image",
+      },
+      { headers: rateLimit.headers }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to store media asset.";
+    return NextResponse.json({ error: message }, { status: 502, headers: rateLimit.headers });
+  }
 }
