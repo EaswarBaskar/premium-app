@@ -1339,7 +1339,9 @@
 /* Ensure preview column never overflows or breaks the footer */
 .previewColumn {
   position: relative;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1358,6 +1360,37 @@
   z-index: 25 !important;
   background: var(--paper) !important;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.04);
+}
+
+/* Keep preview column fixed in view while scrolling long form steps on desktop */
+@media (min-width: 801px) {
+  .wizard {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .wizardHeader,
+  .wizardFooter {
+    flex-shrink: 0;
+  }
+
+  .wizardBody {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .formColumn {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .publishSuccess {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 /* ===================================================

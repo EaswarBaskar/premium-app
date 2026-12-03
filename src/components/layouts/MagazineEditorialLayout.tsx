@@ -180,15 +180,17 @@ export default function MagazineEditorialLayout({
             {invite.venue && <div style={{ fontSize: "16px", fontWeight: 600 }}>{invite.venue}</div>}
             {invite.address && <div style={{ fontSize: "13px", color: "#666" }}>{invite.address}</div>}
             <div style={{ display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
-              <a
-                href={sanitizeUrl(invite.maps) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${invite.venue || ""}, ${invite.address || ""}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.outlineBtn}
-                style={{ fontSize: "11px", padding: "8px 18px" }}
-              >
-                <MapPin size={13} /> View on Google Maps ↗
-              </a>
+              {sanitizeUrl(invite.maps) && (
+                <a
+                  href={sanitizeUrl(invite.maps)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.outlineBtn}
+                  style={{ fontSize: "11px", padding: "8px 18px" }}
+                >
+                  <MapPin size={13} /> View on Google Maps ↗
+                </a>
+              )}
               {invite.travelInfo && (
                 <span style={{ fontSize: "12px", color: "#777", alignSelf: "center" }}>
                   ℹ️ {invite.travelInfo}

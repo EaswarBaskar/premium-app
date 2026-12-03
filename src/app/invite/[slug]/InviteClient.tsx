@@ -572,9 +572,11 @@ export default function InviteClient({
                   <Heart size={14} /> Confirm Attendance (RSVP)
                 </button>
               )}
-              <a href={sanitizeUrl(invite.maps, "https://maps.google.com") || "https://maps.google.com"} target="_blank" rel="noopener noreferrer" className={styles.guestBtn}>
-                <MapPin size={13} /> Directions
-              </a>
+              {sanitizeUrl(invite.maps) && (
+                <a href={sanitizeUrl(invite.maps)!} target="_blank" rel="noopener noreferrer" className={styles.guestBtn}>
+                  <MapPin size={13} /> Directions
+                </a>
+              )}
               <button type="button" onClick={addToCalendar} className={styles.guestBtn}>
                 <CalendarDays size={13} /> Add to calendar
               </button>
@@ -1063,7 +1065,7 @@ export default function InviteClient({
     <MobileQuickDock
       enabled={!showCover}
       hasRsvpd={sent}
-      mapsUrl={invite.maps || (invite.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${invite.venue}, ${invite.address || ""}`)}` : "https://maps.google.com")}
+      mapsUrl={sanitizeUrl(invite.maps) || ""}
       onRsvpClick={rsvpEnabled ? () => {
         setShowRsvp(true);
         setShowRsvpHint(false);

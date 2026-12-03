@@ -18,7 +18,7 @@ export interface MobileQuickDockProps {
 
 export default function MobileQuickDock({
   onRsvpClick,
-  mapsUrl = "https://maps.google.com",
+  mapsUrl = "",
   onCalendarClick,
   onShagunClick,
   hasShagun = false,
@@ -71,16 +71,18 @@ export default function MobileQuickDock({
                 </button>
               )}
 
-              <a
-                href={sanitizeUrl(mapsUrl, "https://maps.google.com") || "https://maps.google.com"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.dockBtn}
-                aria-label="Get Directions to Venue"
-              >
-                <MapPin size={16} />
-                <span>Directions</span>
-              </a>
+              {sanitizeUrl(mapsUrl) && (
+                <a
+                  href={sanitizeUrl(mapsUrl)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.dockBtn}
+                  aria-label="Get Directions to Venue"
+                >
+                  <MapPin size={16} />
+                  <span>Directions</span>
+                </a>
+              )}
 
               <button
                 type="button"

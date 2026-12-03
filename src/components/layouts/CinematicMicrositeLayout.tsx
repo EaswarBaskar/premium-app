@@ -314,15 +314,19 @@ export default function CinematicMicrositeLayout({
               </div>
               <div className={styles.travelContent}>
                 <h3>{invite.venue || "Celebration Venue"}</h3>
-                <p>{invite.address || "Please refer to the interactive map for the exact venue directions."}</p>
-                <a
-                  href={sanitizeUrl(invite.maps, "https://maps.google.com") || "https://maps.google.com"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.travelAction}
-                >
-                  <MapPin size={14} /> View Location on Google Maps →
-                </a>
+                {(invite.address || sanitizeUrl(invite.maps)) && (
+                  <p>{invite.address || "Please refer to the interactive map for the exact venue directions."}</p>
+                )}
+                {sanitizeUrl(invite.maps) && (
+                  <a
+                    href={sanitizeUrl(invite.maps)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.travelAction}
+                  >
+                    <MapPin size={14} /> View Location on Google Maps →
+                  </a>
+                )}
               </div>
             </div>
 
