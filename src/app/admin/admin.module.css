@@ -238,7 +238,8 @@
   background: #fff;
   border: 1px solid #e5dfd6;
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .table {

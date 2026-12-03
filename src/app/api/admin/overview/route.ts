@@ -63,6 +63,9 @@ type ConversionMetric = {
 const INVITATION_OVERVIEW_COLUMNS =
   "id, owner_id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
 
+const INVITATION_OVERVIEW_COLUMNS_FALLBACK =
+  "id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
+
 const TEMPLATE_FILTER_CANONICAL: Record<string, string> = {
   elegantgold: "Elegant Gold",
   royalindian: "Royal Indian",
@@ -336,41 +339,44 @@ export async function GET(request: Request) {
   }
 
   // Build filtered paginated query for invitations
-  let invQuery = supabase
-    .from("invitations")
-    .select(INVITATION_OVERVIEW_COLUMNS, { count: "exact" })
-    .order("created_at", { ascending: false });
+  const buildInvQuery = (columns: string) => {
+    let q = supabase
+      .from("invitations")
+      .select(columns, { count: "exact" })
+      .order("created_at", { ascending: false });
 
-  if (templateFilter !== "all") {
-    invQuery = invQuery.ilike("template", resolveTemplateFilter(templateFilter));
-  }
-  if (planFilter !== "all" && ["starter", "signature", "keepsake"].includes(planFilter)) {
-    if (planFilter === "starter") {
-      invQuery = invQuery.or("plan.eq.starter,plan.is.null");
-    } else {
-      invQuery = invQuery.eq("plan", planFilter);
+    if (templateFilter !== "all") {
+      q = q.ilike("template", resolveTemplateFilter(templateFilter));
     }
-  }
-  if (statusFilter === "expired") {
-    invQuery = invQuery.not("expires_at", "is", null).lt("expires_at", nowIso);
-  } else if (statusFilter === "active") {
-    invQuery = invQuery.or(`expires_at.is.null,expires_at.gte.${nowIso}`);
-  }
-  if (search) {
-    const safeSearch = search.replace(/[,%()]/g, " ").trim();
-    if (safeSearch) {
-      invQuery = invQuery.or(
-        `slug.ilike.%${safeSearch}%,first_name.ilike.%${safeSearch}%,second_name.ilike.%${safeSearch}%,venue.ilike.%${safeSearch}%`
-      );
+    if (planFilter !== "all" && ["starter", "signature", "keepsake"].includes(planFilter)) {
+      if (planFilter === "starter") {
+        q = q.or("plan.eq.starter,plan.is.null");
+      } else {
+        q = q.eq("plan", planFilter);
+      }
     }
-  }
+    if (statusFilter === "expired") {
+      q = q.not("expires_at", "is", null).lt("expires_at", nowIso);
+    } else if (statusFilter === "active") {
+      q = q.or(`expires_at.is.null,expires_at.gte.${nowIso}`);
+    }
+    if (search) {
+      const safeSearch = search.replace(/[,%()]/g, " ").trim();
+      if (safeSearch) {
+        q = q.or(
+          `slug.ilike.%${safeSearch}%,first_name.ilike.%${safeSearch}%,second_name.ilike.%${safeSearch}%,venue.ilike.%${safeSearch}%`
+        );
+      }
+    }
+    return q;
+  };
 
   const invStart = (page - 1) * pageSize;
   const rsvpStart = (rsvpPage - 1) * rsvpPageSize;
 
-  const [rpcRes, invPageRes, rsvpPageRes] = await Promise.all([
+  const [rpcRes, initialInvPageRes, rsvpPageRes] = await Promise.all([
     supabase.rpc("get_admin_overview_metrics"),
-    invQuery.range(invStart, invStart + pageSize - 1),
+    buildInvQuery(INVITATION_OVERVIEW_COLUMNS).range(invStart, invStart + pageSize - 1),
     supabase
       .from("rsvps")
       .select("id, invitation_id, name, guest_count, response, message, event_name, created_at, invitations(slug, first_name, second_name)", {
@@ -379,6 +385,12 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .range(rsvpStart, rsvpStart + rsvpPageSize - 1),
   ]);
+
+  let invPageRes = initialInvPageRes;
+  if (invPageRes.error) {
+    console.error("[admin/overview] invitations query failed, retrying without owner_id:", invPageRes.error.message);
+    invPageRes = await buildInvQuery(INVITATION_OVERVIEW_COLUMNS_FALLBACK).range(invStart, invStart + pageSize - 1);
+  }
 
   const pageInvs = (invPageRes.data || []) as RawAdminInvitation[];
   const pageIds = pageInvs.map((i) => i.id).filter(Boolean);
