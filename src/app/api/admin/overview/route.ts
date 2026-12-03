@@ -46,6 +46,122 @@ type RawAdminRsvp = {
   } | null;
 };
 
+type ConversionMetric = {
+  invitations: number;
+  views: number;
+  rsvps: number;
+  attending: number;
+  viewToRsvpRate: number;
+};
+
+const INVITATION_OVERVIEW_COLUMNS =
+  "id, slug, first_name, second_name, event_type, date, time, venue, template, plan, views, views_by_place, created_at, expires_at";
+
+function resolvePlacesMap(inv: RawAdminInvitation): Record<string, number> {
+  if (inv.viewsByPlace && Object.keys(inv.viewsByPlace).length > 0) return inv.viewsByPlace;
+  if (inv.views_by_place && typeof inv.views_by_place === "object") return inv.views_by_place;
+  return {};
+}
+
+function enrichInvitation(
+  inv: RawAdminInvitation,
+  rsvpStats: { total: number; attending: number },
+  now: number
+) {
+  const views = Number(inv.views) || 0;
+  const expiryTime = inv.expires_at ? new Date(inv.expires_at).getTime() : 0;
+  const isExpired = expiryTime > 0 && expiryTime < now;
+
+  return {
+    id: inv.id,
+    slug: inv.slug,
+    firstName: inv.first_name || inv.firstName || "",
+    secondName: inv.second_name || inv.secondName || "",
+    eventType: inv.event_type || inv.eventType || "Wedding",
+    date: inv.date,
+    time: inv.time,
+    venue: inv.venue,
+    template: inv.template || "Elegant Gold",
+    plan: (inv.plan || "starter").toLowerCase(),
+    views,
+    viewsByPlace: resolvePlacesMap(inv),
+    createdAt: inv.created_at || new Date().toISOString(),
+    expiresAt: inv.expires_at,
+    isExpired,
+    rsvpsCount: rsvpStats.total,
+    attendingCount: rsvpStats.attending,
+  };
+}
+
+function buildRsvpCountsMap(rsvps: Array<{ invitation_id: string; response: string }>) {
+  const map = new Map<string, { total: number; attending: number }>();
+  for (const r of rsvps) {
+    const entry = map.get(r.invitation_id) ?? { total: 0, attending: 0 };
+    entry.total += 1;
+    if (r.response === "attending") entry.attending += 1;
+    map.set(r.invitation_id, entry);
+  }
+  return map;
+}
+
+function computeMetricsFromMemory(invitations: RawAdminInvitation[], rsvps: RawAdminRsvp[]) {
+  const now = Date.now();
+  let totalViews = 0;
+  let activeCount = 0;
+  let expiredCount = 0;
+  const templateBreakdown: Record<string, number> = {};
+  const globalPlaces: Record<string, number> = {};
+  const planBreakdown: Record<string, number> = { starter: 0, signature: 0, keepsake: 0 };
+  const conversionByTemplate: Record<string, ConversionMetric> = {};
+
+  const rsvpMap = buildRsvpCountsMap(rsvps);
+
+  for (const inv of invitations) {
+    const views = Number(inv.views) || 0;
+    totalViews += views;
+    const expiryTime = inv.expires_at ? new Date(inv.expires_at).getTime() : 0;
+    if (expiryTime > 0 && expiryTime < now) expiredCount++;
+    else activeCount++;
+
+    const t = inv.template || "Elegant Gold";
+    templateBreakdown[t] = (templateBreakdown[t] || 0) + 1;
+
+    const p = (inv.plan || "starter").toLowerCase();
+    planBreakdown[p] = (planBreakdown[p] || 0) + 1;
+
+    for (const [place, count] of Object.entries(resolvePlacesMap(inv))) {
+      globalPlaces[place] = (globalPlaces[place] || 0) + Number(count);
+    }
+
+    const stats = rsvpMap.get(inv.id) ?? rsvpMap.get(inv.slug) ?? { total: 0, attending: 0 };
+    const conv = conversionByTemplate[t] ?? { invitations: 0, views: 0, rsvps: 0, attending: 0, viewToRsvpRate: 0 };
+    conv.invitations += 1;
+    conv.views += views;
+    conv.rsvps += stats.total;
+    conv.attending += stats.attending;
+    conversionByTemplate[t] = conv;
+  }
+
+  for (const conv of Object.values(conversionByTemplate)) {
+    conv.viewToRsvpRate = conv.views > 0 ? Number(((conv.rsvps / conv.views) * 100).toFixed(1)) : 0;
+  }
+
+  return {
+    totalInvitations: invitations.length,
+    activeCount,
+    expiredCount,
+    totalViews,
+    totalRsvps: rsvps.length,
+    attendingRsvps: rsvps.filter((r) => r.response === "attending").length,
+    declinedRsvps: rsvps.filter((r) => r.response === "declined").length,
+    maybeRsvps: rsvps.filter((r) => r.response === "maybe").length,
+    templateBreakdown,
+    globalPlaces,
+    planBreakdown,
+    conversionByTemplate,
+  };
+}
+
 export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`admin-overview-get:${ip}`, { windowMs: 60 * 1000, max: 60 });
@@ -54,142 +170,206 @@ export async function GET(request: Request) {
   }
 
   const isAuthed = await verifyAdminAuth(request);
-  if (!isAuthed) return NextResponse.json({ error: "Unauthorized. Admin passcode required." }, { status: 401, headers: rateLimit.headers });
-  const supabase = getSupabaseAdmin();
-
-  let invitations: RawAdminInvitation[] = [];
-  let rsvps: RawAdminRsvp[] = [];
-  const isLive = Boolean(supabase);
-
-  if (!supabase) {
-    invitations = localStore.getAllInvitations() as RawAdminInvitation[];
-    rsvps = localStore.getRsvps();
-  } else {
-    const [invRes, rsvpRes] = await Promise.all([
-      supabase.from("invitations").select("*").order("created_at", { ascending: false }),
-      supabase.from("rsvps").select("*, invitations(slug, first_name, second_name)").order("created_at", { ascending: false }),
-    ]);
-
-    const liveInvs = (invRes.data || []) as RawAdminInvitation[];
-    const liveRsvps = (rsvpRes.data || []) as RawAdminRsvp[];
-
-    // Also include any local invitations not yet synced to guarantee zero data loss
-    const seenSlugs = new Set(liveInvs.map((i) => (i.slug || "").toLowerCase()));
-    const localInvs = (localStore.getAllInvitations() as ExtendedInvitationRecord[]).filter(
-      (i) => !seenSlugs.has((i.slug || "").toLowerCase())
-    ) as RawAdminInvitation[];
-
-    const seenRsvpIds = new Set(liveRsvps.map((r) => r.id));
-    const localRsvps = localStore.getRsvps().filter((r) => !seenRsvpIds.has(r.id));
-
-    invitations = [...liveInvs, ...localInvs];
-    rsvps = [...liveRsvps, ...localRsvps];
+  if (!isAuthed) {
+    return NextResponse.json({ error: "Unauthorized. Admin passcode required." }, { status: 401, headers: rateLimit.headers });
   }
 
-  // Calculate platform metrics
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(searchParams.get("pageSize")) || 25));
+  const rsvpPage = Math.max(1, Number(searchParams.get("rsvpPage")) || 1);
+  const rsvpPageSize = Math.min(100, Math.max(1, Number(searchParams.get("rsvpPageSize")) || 25));
+  const search = (searchParams.get("search") || "").trim();
+  const templateFilter = (searchParams.get("template") || "all").trim();
+  const statusFilter = (searchParams.get("status") || "all").trim();
+
+  const supabase = getSupabaseAdmin();
+  const isLive = Boolean(supabase);
   const now = Date.now();
-  let totalViews = 0;
-  let activeCount = 0;
-  let expiredCount = 0;
-  const templateBreakdown: Record<string, number> = {};
-  const globalPlaces: Record<string, number> = {};
-  const planBreakdown: Record<string, number> = { starter: 0, signature: 0, keepsake: 0 };
+  const nowIso = new Date(now).toISOString();
 
-  const enrichedInvitations = invitations.map((inv) => {
-    const views = Number(inv.views) || 0;
-    totalViews += views;
+  if (!supabase) {
+    const allInvs = localStore.getAllInvitations() as RawAdminInvitation[];
+    const allRsvps = localStore.getRsvps() as RawAdminRsvp[];
+    const metrics = computeMetricsFromMemory(allInvs, allRsvps);
+    const rsvpMap = buildRsvpCountsMap(allRsvps);
 
-    const expiryTime = inv.expires_at ? new Date(inv.expires_at).getTime() : 0;
-    const isExpired = expiryTime > 0 && expiryTime < now;
-    if (isExpired) {
-      expiredCount++;
-    } else {
-      activeCount++;
-    }
-
-    const t = inv.template || "Elegant Gold";
-    const resolvedPlaces =
-      inv.viewsByPlace && Object.keys(inv.viewsByPlace).length > 0
-        ? inv.viewsByPlace
-        : inv.views_by_place && typeof inv.views_by_place === "object"
-        ? inv.views_by_place
-        : {};
-    Object.entries(resolvedPlaces).forEach(([place, count]) => {
-      globalPlaces[place] = (globalPlaces[place] || 0) + Number(count);
-    });
-    templateBreakdown[t] = (templateBreakdown[t] || 0) + 1;
-
-    const p = (inv.plan || "starter").toLowerCase();
-    planBreakdown[p] = (planBreakdown[p] || 0) + 1;
-
-    // Count RSVPs for this invitation
-    const matchingRsvps = rsvps.filter((r) => r.invitation_id === inv.id || r.invitation_id === inv.slug);
-
-    return {
-      id: inv.id,
-      slug: inv.slug,
-      firstName: inv.first_name || inv.firstName || "",
-      secondName: inv.second_name || inv.secondName || "",
-      eventType: inv.event_type || inv.eventType || "Wedding",
-      date: inv.date,
-      time: inv.time,
-      venue: inv.venue,
-      template: t,
-      plan: p,
-      views,
-      viewsByPlace: resolvedPlaces,
-      createdAt: inv.created_at || new Date().toISOString(),
-      expiresAt: inv.expires_at,
-      isExpired,
-      rsvpsCount: matchingRsvps.length,
-      attendingCount: matchingRsvps.filter((r) => r.response === "attending").length,
-    };
-  });
-
-  const enrichedRsvps = rsvps.map((r) => {
-    if (!r.invitations) {
-      const match = invitations.find((i) => i.id === r.invitation_id || i.slug === r.invitation_id);
-      if (match) {
-        return {
-          ...r,
-          invitations: {
-            slug: match.slug,
-            first_name: match.first_name || match.firstName || "",
-            second_name: match.second_name || match.secondName || null,
-          },
-        };
+    const filteredInvs = allInvs.filter((inv) => {
+      const expiryTime = inv.expires_at ? new Date(inv.expires_at).getTime() : 0;
+      const isExpired = expiryTime > 0 && expiryTime < now;
+      if (statusFilter === "active" && isExpired) return false;
+      if (statusFilter === "expired" && !isExpired) return false;
+      if (templateFilter !== "all" && (inv.template || "Elegant Gold") !== templateFilter) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        const hay = `${inv.slug} ${inv.first_name || inv.firstName || ""} ${inv.second_name || inv.secondName || ""} ${inv.venue}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
-    }
-    return r;
-  });
+      return true;
+    });
 
-  const attendingRsvps = rsvps.filter((r) => r.response === "attending").length;
-  const declinedRsvps = rsvps.filter((r) => r.response === "declined").length;
-  const maybeRsvps = rsvps.filter((r) => r.response === "maybe").length;
+    const invStart = (page - 1) * pageSize;
+    const pagedInvs = filteredInvs.slice(invStart, invStart + pageSize).map((inv) => {
+      const stats = rsvpMap.get(inv.id) ?? rsvpMap.get(inv.slug) ?? { total: 0, attending: 0 };
+      return enrichInvitation(inv, stats, now);
+    });
+
+    const rsvpStart = (rsvpPage - 1) * rsvpPageSize;
+    const pagedRsvps = allRsvps.slice(rsvpStart, rsvpStart + rsvpPageSize).map((r) => {
+      if (r.invitations) return r;
+      const match = allInvs.find((i) => i.id === r.invitation_id || i.slug === r.invitation_id);
+      return match
+        ? {
+            ...r,
+            invitations: {
+              slug: match.slug,
+              first_name: match.first_name || match.firstName || "",
+              second_name: match.second_name || match.secondName || null,
+            },
+          }
+        : r;
+    });
+
+    return NextResponse.json({
+      isLive: false,
+      databaseEngine: "Local JSON Store",
+      databaseHost: "Local DB",
+      supabaseUrl: "",
+      envHealth: getEnvironmentHealth(),
+      adSettings: localStore.getAdSettings(),
+      serverTimestamp: nowIso,
+      unsyncedCounts: { invitations: 0, rsvps: 0 },
+      pagination: {
+        page,
+        pageSize,
+        totalFilteredInvitations: filteredInvs.length,
+        totalPages: Math.max(1, Math.ceil(filteredInvs.length / pageSize)),
+        rsvpPage,
+        rsvpPageSize,
+        totalRsvpsCount: allRsvps.length,
+        totalRsvpPages: Math.max(1, Math.ceil(allRsvps.length / rsvpPageSize)),
+      },
+      metrics,
+      invitations: pagedInvs,
+      rsvps: pagedRsvps,
+    });
+  }
+
+  // Build filtered paginated query for invitations
+  let invQuery = supabase
+    .from("invitations")
+    .select(INVITATION_OVERVIEW_COLUMNS, { count: "exact" })
+    .order("created_at", { ascending: false });
+
+  if (templateFilter !== "all") {
+    invQuery = invQuery.eq("template", templateFilter);
+  }
+  if (statusFilter === "expired") {
+    invQuery = invQuery.not("expires_at", "is", null).lt("expires_at", nowIso);
+  } else if (statusFilter === "active") {
+    invQuery = invQuery.or(`expires_at.is.null,expires_at.gte.${nowIso}`);
+  }
+  if (search) {
+    const safeSearch = search.replace(/[,%()]/g, " ").trim();
+    if (safeSearch) {
+      invQuery = invQuery.or(
+        `slug.ilike.%${safeSearch}%,first_name.ilike.%${safeSearch}%,second_name.ilike.%${safeSearch}%,venue.ilike.%${safeSearch}%`
+      );
+    }
+  }
+
+  const invStart = (page - 1) * pageSize;
+  const rsvpStart = (rsvpPage - 1) * rsvpPageSize;
+
+  const [rpcRes, invPageRes, rsvpPageRes] = await Promise.all([
+    supabase.rpc("get_admin_overview_metrics"),
+    invQuery.range(invStart, invStart + pageSize - 1),
+    supabase
+      .from("rsvps")
+      .select("id, invitation_id, name, guest_count, response, message, event_name, created_at, invitations(slug, first_name, second_name)", {
+        count: "exact",
+      })
+      .order("created_at", { ascending: false })
+      .range(rsvpStart, rsvpStart + rsvpPageSize - 1),
+  ]);
+
+  const pageInvs = (invPageRes.data || []) as RawAdminInvitation[];
+  const pageIds = pageInvs.map((i) => i.id).filter(Boolean);
+
+  // Fetch RSVP counts only for the current page of invitations
+  let pageRsvpCounts = new Map<string, { total: number; attending: number }>();
+  if (pageIds.length > 0) {
+    const { data: pageRsvps } = await supabase
+      .from("rsvps")
+      .select("invitation_id, response")
+      .in("invitation_id", pageIds);
+    pageRsvpCounts = buildRsvpCountsMap((pageRsvps || []) as Array<{ invitation_id: string; response: string }>);
+  }
+
+  const enrichedInvitations = pageInvs.map((inv) =>
+    enrichInvitation(inv, pageRsvpCounts.get(inv.id) ?? { total: 0, attending: 0 }, now)
+  );
+
+  // Use SQL RPC metrics when deployed; gracefully fall back to lightweight column projection if not yet applied
+  let metrics = !rpcRes.error && rpcRes.data ? rpcRes.data : null;
+  if (!metrics) {
+    const [allInvMetricsRes, allRsvpMetricsRes] = await Promise.all([
+      supabase.from("invitations").select("id, slug, template, plan, views, views_by_place, expires_at"),
+      supabase.from("rsvps").select("id, invitation_id, response"),
+    ]);
+    metrics = computeMetricsFromMemory(
+      (allInvMetricsRes.data || []) as RawAdminInvitation[],
+      (allRsvpMetricsRes.data || []) as RawAdminRsvp[]
+    );
+  }
+
+  // Detect un-synced localStore records
+  const localInvs = localStore.getAllInvitations() as ExtendedInvitationRecord[];
+  const localRsvps = localStore.getRsvps();
+  let unsyncedInvCount = 0;
+  let unsyncedRsvpCount = 0;
+
+  if (localInvs.length > 0) {
+    const localSlugs = localInvs.map((i) => (i.slug || "").toLowerCase()).filter(Boolean);
+    const { data: existingSlugs } = await supabase.from("invitations").select("slug").in("slug", localSlugs);
+    const seen = new Set((existingSlugs || []).map((r: { slug: string }) => r.slug.toLowerCase()));
+    unsyncedInvCount = localSlugs.filter((s) => !seen.has(s)).length;
+  }
+  if (localRsvps.length > 0) {
+    const localIds = localRsvps.map((r) => r.id).filter(Boolean);
+    const { data: existingIds } = await supabase.from("rsvps").select("id").in("id", localIds);
+    const seen = new Set((existingIds || []).map((r: { id: string }) => r.id));
+    unsyncedRsvpCount = localIds.filter((id) => !seen.has(id)).length;
+  }
+
+  const totalFilteredInvitations = invPageRes.count ?? enrichedInvitations.length;
+  const totalRsvpsCount = rsvpPageRes.count ?? (rsvpPageRes.data || []).length;
 
   return NextResponse.json({
     isLive,
-    databaseEngine: isLive ? "Supabase PostgreSQL (Live Production)" : "Local JSON Store",
+    databaseEngine: "Supabase PostgreSQL (Live Production)",
     databaseHost: process.env.NEXT_PUBLIC_SUPABASE_URL || "Local DB",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
     envHealth: getEnvironmentHealth(),
     adSettings: localStore.getAdSettings(),
-    serverTimestamp: new Date().toISOString(),
-    metrics: {
-      totalInvitations: invitations.length,
-      activeCount,
-      expiredCount,
-      totalViews,
-      totalRsvps: rsvps.length,
-      attendingRsvps,
-      declinedRsvps,
-      maybeRsvps,
-      templateBreakdown,
-      globalPlaces,
-      planBreakdown,
+    serverTimestamp: nowIso,
+    unsyncedCounts: {
+      invitations: unsyncedInvCount,
+      rsvps: unsyncedRsvpCount,
     },
+    pagination: {
+      page,
+      pageSize,
+      totalFilteredInvitations,
+      totalPages: Math.max(1, Math.ceil(totalFilteredInvitations / pageSize)),
+      rsvpPage,
+      rsvpPageSize,
+      totalRsvpsCount,
+      totalRsvpPages: Math.max(1, Math.ceil(totalRsvpsCount / rsvpPageSize)),
+    },
+    metrics,
     invitations: enrichedInvitations,
-    rsvps: enrichedRsvps,
+    rsvps: (rsvpPageRes.data || []) as RawAdminRsvp[],
   });
 }
 
@@ -264,6 +444,113 @@ export async function PATCH(request: Request) {
     });
     const saved = localStore.saveAdSettings(nextSettings);
     return NextResponse.json({ success: true, adSettings: saved }, { headers: rateLimit.headers });
+  }
+
+  if (action === "sync_local") {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) {
+      return NextResponse.json({ error: "Supabase is not configured." }, { status: 400, headers: rateLimit.headers });
+    }
+
+    const localInvs = localStore.getAllInvitations() as Array<ExtendedInvitationRecord & Record<string, unknown>>;
+    const localRsvps = localStore.getRsvps();
+
+    const { data: existingInvs } = await supabase.from("invitations").select("id, slug");
+    const slugToUuid = new Map<string, string>();
+    const localIdToUuid = new Map<string, string>();
+
+    for (const row of (existingInvs || []) as Array<{ id: string; slug: string }>) {
+      slugToUuid.set(row.slug.toLowerCase(), row.id);
+    }
+
+    let syncedInvitations = 0;
+    const errors: string[] = [];
+
+    for (const inv of localInvs) {
+      const slugKey = (inv.slug || "").toLowerCase();
+      if (!slugKey) continue;
+
+      const existingUuid = slugToUuid.get(slugKey);
+      if (existingUuid) {
+        if (inv.id) localIdToUuid.set(String(inv.id), existingUuid);
+        continue;
+      }
+
+      const payload = {
+        slug: slugKey,
+        event_type: (inv.event_type as string) || inv.eventType || "Wedding",
+        first_name: (inv.first_name as string) || inv.firstName || "Guest",
+        second_name: (inv.second_name as string | null) ?? inv.secondName ?? null,
+        age: inv.age ?? null,
+        date: inv.date || new Date().toISOString().slice(0, 10),
+        time: inv.time || "18:00:00",
+        venue: inv.venue || "TBD",
+        address: inv.address || "",
+        maps: inv.maps ?? null,
+        message: inv.message || "",
+        template: inv.template || "Elegant Gold",
+        plan: (inv.plan || "starter").toLowerCase(),
+        expires_at: inv.expires_at ?? null,
+        views: Number(inv.views) || 0,
+        views_by_place: inv.viewsByPlace || {},
+      };
+
+      const { data: inserted, error } = await supabase
+        .from("invitations")
+        .insert(payload)
+        .select("id, slug")
+        .single();
+
+      if (error || !inserted) {
+        errors.push(`Invitation ${slugKey}: ${error?.message || "insert failed"}`);
+      } else {
+        syncedInvitations += 1;
+        slugToUuid.set(slugKey, inserted.id);
+        if (inv.id) localIdToUuid.set(String(inv.id), inserted.id);
+      }
+    }
+
+    let syncedRsvps = 0;
+    if (localRsvps.length > 0) {
+      const localRsvpIds = localRsvps.map((r) => r.id).filter(Boolean);
+      const { data: existingRsvps } = await supabase.from("rsvps").select("id").in("id", localRsvpIds);
+      const seenRsvpIds = new Set((existingRsvps || []).map((r: { id: string }) => r.id));
+
+      for (const rsvp of localRsvps) {
+        if (seenRsvpIds.has(rsvp.id)) continue;
+        const resolvedInvId =
+          localIdToUuid.get(rsvp.invitation_id) ||
+          slugToUuid.get(rsvp.invitation_id.toLowerCase());
+
+        if (!resolvedInvId) {
+          errors.push(`RSVP ${rsvp.id}: could not resolve invitation ${rsvp.invitation_id}`);
+          continue;
+        }
+
+        const { error } = await supabase.from("rsvps").insert({
+          id: rsvp.id,
+          invitation_id: resolvedInvId,
+          name: rsvp.name,
+          guest_count: Math.max(1, Number(rsvp.guest_count) || 1),
+          response: rsvp.response || "attending",
+          event_name: rsvp.event_name ?? null,
+          message: rsvp.message || "",
+          checked_in: Boolean(rsvp.checked_in),
+          created_at: rsvp.created_at || new Date().toISOString(),
+        });
+
+        if (error) {
+          errors.push(`RSVP ${rsvp.id}: ${error.message}`);
+        } else {
+          syncedRsvps += 1;
+        }
+      }
+    }
+
+    return NextResponse.json(
+      { success: true, syncedInvitations, syncedRsvps, errors },
+      { headers: rateLimit.headers }
+    );
   }
 
   const slug = rawSlug ? sanitizeSlug(rawSlug) : null;

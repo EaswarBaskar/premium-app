@@ -40,3 +40,96 @@ revoke all on public.invitations from anon, authenticated;
 revoke all on public.rsvps from anon, authenticated;
 grant all on public.invitations to service_role;
 grant all on public.rsvps to service_role;
+
+create index if not exists invitations_created_at_idx on public.invitations (created_at desc);
+create index if not exists invitations_expires_at_idx on public.invitations (expires_at);
+create index if not exists invitations_template_idx on public.invitations (template);
+create index if not exists invitations_plan_idx on public.invitations (plan);
+create index if not exists rsvps_invitation_response_idx on public.rsvps (invitation_id, response);
+create index if not exists rsvps_created_at_idx on public.rsvps (created_at desc);
+
+create or replace function public.get_admin_overview_metrics()
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  with inv_stats as (
+    select
+      count(*)::int as total_invitations,
+      count(*) filter (where expires_at is null or expires_at >= now())::int as active_count,
+      count(*) filter (where expires_at is not null and expires_at < now())::int as expired_count,
+      coalesce(sum(views), 0)::bigint as total_views
+    from public.invitations
+  ),
+  rsvp_stats as (
+    select
+      count(*)::int as total_rsvps,
+      count(*) filter (where response = 'attending')::int as attending_rsvps,
+      count(*) filter (where response = 'declined')::int as declined_rsvps,
+      count(*) filter (where response = 'maybe')::int as maybe_rsvps
+    from public.rsvps
+  ),
+  rsvps_per_inv as (
+    select
+      invitation_id,
+      count(*)::int as rsvp_count,
+      count(*) filter (where response = 'attending')::int as attending_count
+    from public.rsvps
+    group by invitation_id
+  ),
+  template_agg as (
+    select
+      coalesce(nullif(i.template, ''), 'Elegant Gold') as template_name,
+      count(*)::int as invitations_count,
+      coalesce(sum(i.views), 0)::bigint as views_count,
+      coalesce(sum(r.rsvp_count), 0)::bigint as rsvps_count,
+      coalesce(sum(r.attending_count), 0)::bigint as attending_count
+    from public.invitations i
+    left join rsvps_per_inv r on r.invitation_id = i.id
+    group by 1
+  ),
+  plan_agg as (
+    select
+      lower(coalesce(nullif(plan, ''), 'starter')) as plan_name,
+      count(*)::int as plan_count
+    from public.invitations
+    group by 1
+  ),
+  place_agg as (
+    select
+      kv.key as place_name,
+      sum(case when kv.value ~ '^[0-9]+$' then kv.value::bigint else 0 end)::bigint as place_views
+    from public.invitations i,
+    lateral jsonb_each_text(coalesce(i.views_by_place, '{}'::jsonb)) as kv(key, value)
+    group by kv.key
+  )
+  select jsonb_build_object(
+    'totalInvitations', (select total_invitations from inv_stats),
+    'activeCount', (select active_count from inv_stats),
+    'expiredCount', (select expired_count from inv_stats),
+    'totalViews', (select total_views from inv_stats),
+    'totalRsvps', (select total_rsvps from rsvp_stats),
+    'attendingRsvps', (select attending_rsvps from rsvp_stats),
+    'declinedRsvps', (select declined_rsvps from rsvp_stats),
+    'maybeRsvps', (select maybe_rsvps from rsvp_stats),
+    'templateBreakdown', coalesce((select jsonb_object_agg(template_name, invitations_count) from template_agg), '{}'::jsonb),
+    'planBreakdown', coalesce((select jsonb_object_agg(plan_name, plan_count) from plan_agg), '{}'::jsonb),
+    'globalPlaces', coalesce((select jsonb_object_agg(place_name, place_views) from place_agg), '{}'::jsonb),
+    'conversionByTemplate', coalesce((
+      select jsonb_object_agg(
+        template_name,
+        jsonb_build_object(
+          'invitations', invitations_count,
+          'views', views_count,
+          'rsvps', rsvps_count,
+          'attending', attending_count,
+          'viewToRsvpRate', case when views_count > 0 then round((rsvps_count::numeric / views_count::numeric) * 100, 1) else 0 end
+        )
+      ) from template_agg
+    ), '{}'::jsonb)
+  );
+$$;
+
+revoke all on function public.get_admin_overview_metrics() from public, anon, authenticated;
+grant execute on function public.get_admin_overview_metrics() to service_role;

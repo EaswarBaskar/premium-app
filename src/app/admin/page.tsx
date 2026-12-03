@@ -81,6 +81,20 @@ type AdminData = {
     keepsake: boolean;
   };
   serverTimestamp: string;
+  unsyncedCounts?: {
+    invitations: number;
+    rsvps: number;
+  };
+  pagination?: {
+    page: number;
+    pageSize: number;
+    totalFilteredInvitations: number;
+    totalPages: number;
+    rsvpPage: number;
+    rsvpPageSize: number;
+    totalRsvpsCount: number;
+    totalRsvpPages: number;
+  };
   metrics: {
     totalInvitations: number;
     activeCount: number;
@@ -93,6 +107,16 @@ type AdminData = {
     templateBreakdown: Record<string, number>;
     globalPlaces?: Record<string, number>;
     planBreakdown: Record<string, number>;
+    conversionByTemplate?: Record<
+      string,
+      {
+        invitations: number;
+        views: number;
+        rsvps: number;
+        attending: number;
+        viewToRsvpRate: number;
+      }
+    >;
   };
   invitations: EnrichedInvitation[];
   rsvps: MasterRsvp[];
@@ -104,18 +128,43 @@ export default function AdminPage() {
   const [lastSyncTime, setLastSyncTime] = useState("");
   const [activeTab, setActiveTab] = useState<"invitations" | "rsvps" | "globe" | "whatsapp" | "settings">("invitations");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [templateFilter, setTemplateFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [rsvpPage, setRsvpPage] = useState(1);
+  const [syncingLocal, setSyncingLocal] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [isLocked, setIsLocked] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [passcodeError, setPasscodeError] = useState("");
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  function buildOverviewUrl() {
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: "25",
+      rsvpPage: String(rsvpPage),
+      rsvpPageSize: "25",
+      template: templateFilter,
+      status: statusFilter,
+    });
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+    return `/api/admin/overview?${params.toString()}`;
+  }
+
   async function loadData(silent = false) {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch("/api/admin/overview", { cache: "no-store" });
+      const res = await fetch(buildOverviewUrl(), { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         setData(json);
@@ -132,10 +181,11 @@ export default function AdminPage() {
 
   useEffect(() => {
     let active = true;
+    const url = buildOverviewUrl();
     const fetchData = async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        const res = await fetch("/api/admin/overview", { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
         if (res.ok && active) {
           const json = await res.json();
           setData(json);
@@ -158,7 +208,30 @@ export default function AdminPage() {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, rsvpPage, debouncedSearch, templateFilter, statusFilter]);
+
+  async function syncLocalRecords() {
+    setSyncingLocal(true);
+    try {
+      const res = await fetch("/api/admin/overview", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync_local" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setFeedback(`Synced ${json.syncedInvitations || 0} invitations and ${json.syncedRsvps || 0} RSVPs to Supabase.`);
+        loadData();
+      } else {
+        setFeedback(json.error || "Failed to sync local records.");
+      }
+    } catch {
+      setFeedback("Network error while syncing local records.");
+    } finally {
+      setSyncingLocal(false);
+    }
+  }
 
   async function unlock(e: FormEvent) {
     e.preventDefault();
@@ -495,6 +568,81 @@ export default function AdminPage() {
           </div>
         </section>
 
+        {/* Un-synced Local Records Banner */}
+        {data?.isLive && ((data.unsyncedCounts?.invitations || 0) > 0 || (data.unsyncedCounts?.rsvps || 0) > 0) && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "12px 16px",
+              marginBottom: "18px",
+              borderRadius: "10px",
+              background: "#fff8eb",
+              border: "1px solid #ecd49d",
+              color: "#6b4f1d",
+              fontSize: "13px",
+            }}
+          >
+            <span>
+              <strong>Local fallback records pending sync:</strong> {data.unsyncedCounts?.invitations || 0} invitations and{" "}
+              {data.unsyncedCounts?.rsvps || 0} RSVPs exist in local storage but not in Supabase.
+            </span>
+            <button
+              type="button"
+              onClick={syncLocalRecords}
+              disabled={syncingLocal}
+              className={styles.actionBtn}
+              style={{ background: "#263b33", color: "#fff", padding: "7px 14px", whiteSpace: "nowrap" }}
+            >
+              <RefreshCw size={13} /> {syncingLocal ? "Syncing..." : "Sync Local to Supabase"}
+            </button>
+          </div>
+        )}
+
+        {/* Template Conversion Funnel */}
+        {data?.metrics.conversionByTemplate && Object.keys(data.metrics.conversionByTemplate).length > 0 && (
+          <section
+            style={{
+              background: "#fff",
+              border: "1px solid #ece6dc",
+              borderRadius: "12px",
+              padding: "14px 18px",
+              marginBottom: "20px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+              <small style={{ fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#8c857a" }}>
+                Template Conversion Funnel (Views → RSVPs)
+              </small>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "10px" }}>
+              {Object.entries(data.metrics.conversionByTemplate)
+                .sort((a, b) => b[1].views - a[1].views)
+                .map(([tpl, stats]) => (
+                  <div
+                    key={tpl}
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      background: "#faf8f4",
+                      border: "1px solid #efe9df",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                      <strong style={{ fontSize: "13px", color: "#2c2823" }}>{tpl}</strong>
+                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#263b33" }}>{stats.viewToRsvpRate}%</span>
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#766f65" }}>
+                      {stats.invitations} invites · {stats.views} views · {stats.rsvps} RSVPs ({stats.attending} attending)
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
+
         {/* Tabs */}
         <nav className={styles.tabNav}>
           <button
@@ -502,14 +650,14 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "invitations" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("invitations")}
           >
-            <Layers size={15} /> All Invitations ({data?.invitations.length || 0})
+            <Layers size={15} /> All Invitations ({data?.metrics.totalInvitations || 0})
           </button>
           <button
             type="button"
             className={`${styles.tabBtn} ${activeTab === "rsvps" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("rsvps")}
           >
-            <Heart size={15} /> Master RSVP Stream ({data?.rsvps.length || 0})
+            <Heart size={15} /> Master RSVP Stream ({data?.metrics.totalRsvps || 0})
           </button>
           <button
             type="button"
@@ -550,7 +698,10 @@ export default function AdminPage() {
               <div style={{ display: "flex", gap: "10px" }}>
                 <select
                   value={templateFilter}
-                  onChange={(e) => setTemplateFilter(e.target.value)}
+                  onChange={(e) => {
+                    setTemplateFilter(e.target.value);
+                    setPage(1);
+                  }}
                   className={styles.filterSelect}
                 >
                   <option value="all">All Templates</option>
@@ -565,7 +716,10 @@ export default function AdminPage() {
 
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
                   className={styles.filterSelect}
                 >
                   <option value="all">All Statuses</option>
@@ -669,6 +823,41 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
+
+            {data?.pagination && data.pagination.totalPages > 1 && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginTop: "14px",
+                  fontSize: "13px",
+                  color: "#6e675d",
+                }}
+              >
+                <span>
+                  Page {data.pagination.page} of {data.pagination.totalPages} ({data.pagination.totalFilteredInvitations} matching)
+                </span>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className={styles.actionBtn}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= data.pagination.totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                    className={styles.actionBtn}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -734,6 +923,41 @@ export default function AdminPage() {
                 ))
               )}
             </div>
+
+            {data?.pagination && data.pagination.totalRsvpPages > 1 && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginTop: "14px",
+                  fontSize: "13px",
+                  color: "#6e675d",
+                }}
+              >
+                <span>
+                  Page {data.pagination.rsvpPage} of {data.pagination.totalRsvpPages} ({data.pagination.totalRsvpsCount} total)
+                </span>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    disabled={rsvpPage <= 1}
+                    onClick={() => setRsvpPage((p) => Math.max(1, p - 1))}
+                    className={styles.actionBtn}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rsvpPage >= data.pagination.totalRsvpPages}
+                    onClick={() => setRsvpPage((p) => p + 1)}
+                    className={styles.actionBtn}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
