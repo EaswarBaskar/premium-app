@@ -32,3 +32,38 @@ export function resolveAllowedPlan(requestedPlan: unknown, isAdmin: boolean): In
   }
   return "starter";
 }
+
+/**
+ * Computes the invitation expiry ISO timestamp for a given plan.
+ * Free starter plans default to 3 days; paid plans ("signature" / "keepsake")
+ * extend at least 7 / 30 days and up to the end of the event date when later.
+ */
+export function computePlanExpiryIso(
+  plan: InvitationPlan,
+  eventDate?: string | null,
+  existingExpiresAt?: string | number | null,
+  nowMs = Date.now()
+): string {
+  const minDays = plan === "keepsake" ? 30 : plan === "signature" ? 7 : 3;
+  let targetMs = nowMs + minDays * 86400000;
+
+  if (plan !== "starter") {
+    if (typeof eventDate === "string" && eventDate.trim()) {
+      const eventEndMs = Date.parse(`${eventDate.trim()}T23:59:59.999Z`);
+      if (!Number.isNaN(eventEndMs) && eventEndMs > targetMs) {
+        targetMs = eventEndMs;
+      }
+    }
+    if (existingExpiresAt !== null && existingExpiresAt !== undefined) {
+      const existingMs =
+        typeof existingExpiresAt === "number"
+          ? existingExpiresAt
+          : new Date(existingExpiresAt).getTime();
+      if (!Number.isNaN(existingMs) && existingMs > targetMs) {
+        targetMs = existingMs;
+      }
+    }
+  }
+
+  return new Date(targetMs).toISOString();
+}

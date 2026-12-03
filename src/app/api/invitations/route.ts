@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyAdminAuth } from "@/lib/admin-auth";
-import { resolveAllowedPlan } from "@/lib/auth-guards";
+import { computePlanExpiryIso, resolveAllowedPlan } from "@/lib/auth-guards";
 import { sanitizeImageUrl, sanitizePhone, sanitizeText, sanitizeUpi, sanitizeUrl } from "@/lib/sanitize";
 
 function slugPart(value: unknown) {
@@ -157,8 +157,7 @@ export async function POST(request: Request) {
   ]);
   const prefix = RESERVED_SLUGS.has(rawPrefix) ? `celebrate-${rawPrefix}` : rawPrefix;
   const slug = `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
-  const days = plan === "keepsake" ? 30 : plan === "signature" ? 7 : 3;
-  const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+  const expiresAt = computePlanExpiryIso(plan, date);
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { computePlanExpiryIso } from "@/lib/auth-guards";
 import {
   ArrowUpRight,
   Clock,
@@ -344,8 +345,8 @@ export default function AdminPage() {
 
     const labelMap = {
       starter: "Starter (Free)",
-      signature: "Signature (Paid · 7d+)",
-      keepsake: "Keepsake (Paid · 30d+)",
+      signature: "Signature (Paid · Event Date / 7d+)",
+      keepsake: "Keepsake (Paid · Event Date / 30d+)",
     };
     const ok = window.confirm(
       `Change plan for "${inv.slug}" from ${currentPlan} to ${labelMap[nextPlan]}?`
@@ -354,11 +355,10 @@ export default function AdminPage() {
 
     const payload: { plan: string; expires_at?: string } = { plan: nextPlan };
     if (nextPlan !== "starter") {
-      const minDays = nextPlan === "keepsake" ? 30 : 7;
-      const minExpiryMs = Date.now() + minDays * 86400000;
+      const nextExpiry = computePlanExpiryIso(nextPlan, inv.date, inv.expiresAt);
       const existingExpiryMs = inv.expiresAt ? new Date(inv.expiresAt).getTime() : 0;
-      if (!existingExpiryMs || existingExpiryMs < minExpiryMs) {
-        payload.expires_at = new Date(minExpiryMs).toISOString();
+      if (!existingExpiryMs || new Date(nextExpiry).getTime() > existingExpiryMs) {
+        payload.expires_at = nextExpiry;
       }
     }
 

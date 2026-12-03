@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/auth-server";
 import { invitationToClient } from "@/lib/invitations";
 import { localStore, type ExtendedInvitationRecord } from "@/lib/local-store";
 import { verifyAdminAuth } from "@/lib/admin-auth";
-import { canAccessInvitation, resolveAllowedPlan } from "@/lib/auth-guards";
+import { canAccessInvitation, computePlanExpiryIso, resolveAllowedPlan, type InvitationPlan } from "@/lib/auth-guards";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeImageUrl, sanitizeSlug, sanitizeText, sanitizeUrl, sanitizeUpi, sanitizePhone } from "@/lib/sanitize";
 import { canUseCustomDomain, canUseWhiteLabel, isValidCustomDomain, normalizeHostname } from "@/lib/domains";
@@ -92,6 +92,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
 
   let userId: string | null = null;
   let existingPlanFromDb: string | null = null;
+  let existingExpiryFromDb: string | null = null;
+  let existingDateFromDb: string | null = null;
   if (supabase) {
     const authClient = await createSupabaseServerClient();
     const { data: { user } } = await authClient.auth.getUser();
@@ -104,12 +106,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     // Check ownership & expiry in Supabase
     const { data: existingInvite } = await supabase
       .from("invitations")
-      .select("id, owner_id, expires_at, plan")
+      .select("id, owner_id, expires_at, plan, date")
       .eq("slug", slug.toLowerCase())
       .maybeSingle();
 
     if (existingInvite) {
       existingPlanFromDb = existingInvite.plan || null;
+      existingExpiryFromDb = existingInvite.expires_at || null;
+      existingDateFromDb = existingInvite.date || null;
       if (!canAccessInvitation(existingInvite.owner_id, userId, isAdmin, false)) {
         return NextResponse.json({ error: "Access denied. You do not own this invitation." }, { status: 403, headers: rateLimit.headers });
       }
@@ -167,9 +171,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   if (typeof rawBody.message === "string") sanitizedUpdates.message = sanitizeText(rawBody.message, 1500);
   if (typeof rawBody.template === "string") sanitizedUpdates.template = sanitizeText(rawBody.template, 50);
 
+  let resolvedPlanUpdate: InvitationPlan | null = null;
   const planInput = rawBody.plan;
   if (typeof planInput === "string" && isAdmin) {
-    sanitizedUpdates.plan = resolveAllowedPlan(planInput, isAdmin);
+    resolvedPlanUpdate = resolveAllowedPlan(planInput, isAdmin);
+    sanitizedUpdates.plan = resolvedPlanUpdate;
   }
 
   const expiresInput = rawBody.expires_at ?? rawBody.expiresAt;
@@ -178,6 +184,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     if (!isNaN(parsedExpiry.getTime())) {
       sanitizedUpdates.expires_at = parsedExpiry.toISOString();
     }
+  } else if (resolvedPlanUpdate && resolvedPlanUpdate !== "starter" && isAdmin) {
+    const effectiveDate = sanitizedUpdates.date || existingDateFromDb || localTarget?.date;
+    const effectiveExpiry = existingExpiryFromDb || localTarget?.expires_at;
+    sanitizedUpdates.expires_at = computePlanExpiryIso(
+      resolvedPlanUpdate,
+      effectiveDate,
+      effectiveExpiry
+    );
   }
 
   const layoutInput = rawBody.layout_type ?? rawBody.layoutType;
