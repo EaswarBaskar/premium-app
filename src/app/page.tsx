@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   LockKeyhole,
@@ -13,6 +14,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
   ClipboardList,
   ExternalLink,
@@ -278,6 +280,16 @@ export default function Home() {
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const daysUntilEvent = useMemo(() => {
+    if (!form.date) return null;
+    const eventDay = new Date(`${form.date}T00:00:00`);
+    if (Number.isNaN(eventDay.getTime())) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.ceil((eventDay.getTime() - today.getTime()) / 86400000);
+  }, [form.date]);
+  const isMoreThanThreeDaysAway = daysUntilEvent !== null && daysUntilEvent > 3;
 
   function togglePreviewAudio(url: string) {
     if (!url) {
@@ -1218,6 +1230,12 @@ export default function Home() {
                 <Link href="/terms">Terms of Service</Link>
               </li>
               <li>
+                <Link href="/refunds">Refund Policy</Link>
+              </li>
+              <li>
+                <Link href="/contact">Contact Us</Link>
+              </li>
+              <li>
                 <span>256-Bit SSL Encrypted</span>
               </li>
               <li>
@@ -1301,6 +1319,40 @@ export default function Home() {
                     <ExternalLink size={16} /> View live invitation
                   </Link>
                 </div>
+
+                {/* Validity / Expiry Notice */}
+                {isMoreThanThreeDaysAway ? (
+                  <div className={styles.expiryWarningCard} role="note">
+                    <div className={styles.dashboardCardLeft}>
+                      <AlertTriangle size={20} color="#a13f35" style={{ flexShrink: 0 }} />
+                      <div>
+                        <strong>
+                          Event is {daysUntilEvent} days away — free link expires in 3 days
+                        </strong>
+                        <p>
+                          Your free link will stop working before your event. Keep it live until your celebration (+3 days after) for just ₹99. Copy your link before refreshing!
+                        </p>
+                      </div>
+                    </div>
+                    <a
+                      href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent(
+                        `Hi TRAXVA team! I want to activate full validity (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.upgradePayBtn}
+                    >
+                      Keep Live · ₹99 <ArrowRight size={14} />
+                    </a>
+                  </div>
+                ) : (
+                  <div className={styles.validityInfoCard} role="note">
+                    <Clock size={16} color="#a7553f" style={{ flexShrink: 0 }} />
+                    <span>
+                      Your free link is active for <strong>3 days</strong> — copy it before refreshing, or sign in to manage it.
+                    </span>
+                  </div>
+                )}
 
                 {/* Host Dashboard Option */}
                 {isLoggedIn ? (
@@ -1447,6 +1499,15 @@ export default function Home() {
                               onChange={(e) => update("time", e.target.value)}
                             />
                           </label>
+
+                          {isMoreThanThreeDaysAway && (
+                            <div className={`${styles.dateValidityHint} ${styles.fullField}`} role="note">
+                              <AlertTriangle size={15} color="#a13f35" style={{ flexShrink: 0 }} />
+                              <span>
+                                Your event is in <strong>{daysUntilEvent} days</strong>. Free links stay active for <strong>3 days</strong> — you can publish a 3-day preview now and unlock validity until your event for <strong>₹99</strong>.
+                              </span>
+                            </div>
+                          )}
 
                           <label htmlFor="wizard-venue" className={styles.fullField}>
                             Venue name *

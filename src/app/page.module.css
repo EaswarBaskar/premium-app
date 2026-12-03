@@ -455,6 +455,61 @@
 .dashboardLinkBtn:hover {
   opacity: 0.9;
 }
+.validityInfoCard {
+  margin-top: 18px;
+  background: #faf7f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.45;
+}
+.expiryWarningCard {
+  margin-top: 18px;
+  background: #fdf4f1;
+  border: 1px solid #e4bcb3;
+  border-radius: 8px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+}
+.upgradePayBtn {
+  background: #a7553f;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+.upgradePayBtn:hover {
+  opacity: 0.92;
+}
+.dateValidityHint {
+  background: #fdf4f1;
+  border: 1px solid #e4bcb3;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: #5c2b24;
+  line-height: 1.45;
+}
 .mobileNavActions {
   display: none;
 }
@@ -495,11 +550,13 @@
   }
 }
 @media (max-width: 600px) {
-  .dashboardCard {
+  .dashboardCard,
+  .expiryWarningCard {
     flex-direction: column;
     align-items: flex-start;
   }
-  .dashboardLinkBtn {
+  .dashboardLinkBtn,
+  .upgradePayBtn {
     width: 100%;
     justify-content: center;
   }

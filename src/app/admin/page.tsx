@@ -198,20 +198,44 @@ export default function AdminPage() {
     }
   }
 
-  async function extendInvite(slug: string) {
+  async function extendInvite(slug: string, extraDays = 7) {
     try {
       const res = await fetch("/api/admin/overview", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, action: "extend", extraDays: 7 }),
+        body: JSON.stringify({ slug, action: "extend", extraDays }),
       });
       if (res.ok) {
-        setFeedback(`Extended validity for "${slug}" by +7 days.`);
+        setFeedback(`Extended validity for "${slug}" by +${extraDays} days.`);
         loadData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Failed to extend invitation.");
       }
     } catch {
       alert("Failed to extend invitation.");
     }
+  }
+
+  function handleCustomExtend(inv: EnrichedInvitation) {
+    let defaultDays = 30;
+    if (inv.date) {
+      const target = new Date(`${inv.date}T00:00:00`).getTime() + 3 * 86400000;
+      const base = Math.max(Date.now(), inv.expiresAt ? new Date(inv.expiresAt).getTime() : Date.now());
+      const diff = Math.ceil((target - base) / 86400000);
+      if (diff > 0 && diff <= 365) defaultDays = diff;
+    }
+    const raw = window.prompt(
+      `Extend "${inv.slug}" by how many days? (1–365)\nSuggested to cover event + 3 days: ${defaultDays}`,
+      String(defaultDays)
+    );
+    if (!raw) return;
+    const days = Math.floor(Number(raw));
+    if (!Number.isFinite(days) || days < 1 || days > 365) {
+      alert("Please enter a valid number of days between 1 and 365.");
+      return;
+    }
+    extendInvite(inv.slug, days);
   }
 
   function exportMasterCsv() {
@@ -569,11 +593,19 @@ export default function AdminPage() {
                               </Link>
                               <button
                                 type="button"
-                                onClick={() => extendInvite(inv.slug)}
+                                onClick={() => extendInvite(inv.slug, 7)}
                                 className={styles.actionBtn}
                                 title="Extend validity by +7 days"
                               >
                                 <Clock size={12} /> +7d
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCustomExtend(inv)}
+                                className={styles.actionBtn}
+                                title="Extend validity by custom days (or to event + 3 days)"
+                              >
+                                Custom
                               </button>
                               <button
                                 type="button"

@@ -39,6 +39,7 @@ type HostInvitation = {
   events?: { name: string; date?: string; time?: string; venue?: string }[];
   views: number;
   contact?: string | null;
+  expiresAt?: number;
 };
 
 type ScheduleEvent = { day: string; name: string; details: string };
@@ -650,6 +651,65 @@ function formatWaNumber(phone: string) {
               <span>{countdownDays !== null && countdownDays > 0 ? "until the big day" : countdownDays === 0 ? "celebrating today!" : "celebration date"}</span>
             </div>
           </div>
+
+          {invitation.expiresAt && (() => {
+            const msRemaining = invitation.expiresAt - Date.now();
+            const isExpired = msRemaining <= 0;
+            const daysRemaining = Math.max(0, Math.ceil(msRemaining / 86400000));
+            const expiresBeforeEvent = countdownDays !== null && daysRemaining < countdownDays;
+            const expiryDateLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(invitation.expiresAt));
+            const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
+            const waText = `Hi TRAXVA team! I want to extend validity (₹99) for my invitation "${hostTitle}" (slug: ${activeSlug}, event date: ${invitation.date}).`;
+            const needsAttention = isExpired || expiresBeforeEvent || daysRemaining <= 3;
+
+            return (
+              <div
+                style={{
+                  marginTop: "14px",
+                  padding: "12px 18px",
+                  borderRadius: "8px",
+                  border: needsAttention ? "1px solid #e4bcb3" : "1px solid #e2ddd4",
+                  background: needsAttention ? "#fdf4f1" : "#faf7f2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "14px",
+                  flexWrap: "wrap",
+                  fontSize: "12px",
+                  color: needsAttention ? "#5c2b24" : "#544f49",
+                }}
+              >
+                <span>
+                  {isExpired ? (
+                    <><strong>Invitation link expired</strong> on {expiryDateLabel}. Guests cannot open or RSVP until reactivated.</>
+                  ) : expiresBeforeEvent ? (
+                    <><strong>Link expires in {daysRemaining} {daysRemaining === 1 ? "day" : "days"} ({expiryDateLabel})</strong> — before your celebration in {countdownDays} days.</>
+                  ) : (
+                    <>Invitation link active until <strong>{expiryDateLabel}</strong> ({daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining).</>
+                  )}
+                </span>
+                {needsAttention && (
+                  <a
+                    href={`https://wa.me/${supportWa}?text=${encodeURIComponent(waText)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      background: "#a7553f",
+                      color: "#fff",
+                      padding: "8px 14px",
+                      borderRadius: "4px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {isExpired ? "Reactivate · ₹99" : "Keep Live Until Event · ₹99"}
+                  </a>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Metric Stats */}
           {/* BoardUI Analytical KPI Metrics */}

@@ -282,7 +282,30 @@ export default function InviteClient({ invite, slug, initialWishes = [] }: { inv
     }
   }
   function addToCalendar() { const eventsIcs = events.map((event, index) => { const start = new Date(`${event.date}T${event.time || "19:00"}`); const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); return ["BEGIN:VEVENT", `UID:invite7-${slug}-${index}@invite7.in`, `DTSTAMP:${calendarValue(new Date())}`, `DTSTART:${calendarValue(start)}`, `DTEND:${calendarValue(end)}`, `SUMMARY:${icsText(`${displayName} · ${event.name}`)}`, `LOCATION:${icsText(`${event.venue}, ${event.address || ""}`)}`, `DESCRIPTION:${icsText(invite.message)}`, "END:VEVENT"].join("\r\n"); }).join("\r\n"); const calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TRAXVA//Invitation//EN", eventsIcs, "END:VCALENDAR"].join("\r\n"); const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `${invite.firstName}-events.ics`; link.click(); URL.revokeObjectURL(url); }
-  if (expired) return <main className={styles.expired}><div className={styles.expiredCard}><div className={styles.kicker}>TRAXVA</div><h1>This invitation<br /><em>has expired.</em></h1><p>The invitation link is no longer active.</p><Link href="/">Create your own invitation <Send size={14} /></Link></div></main>;
+  if (expired) {
+    const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
+    const reactivateMsg = `Hi TRAXVA team! My invitation "${displayName}" (slug: ${slug}, event date: ${invite.date}) has expired. I'd like to reactivate it for ₹99.`;
+    return (
+      <main className={styles.expired}>
+        <div className={styles.expiredCard}>
+          <div className={styles.kicker}>TRAXVA</div>
+          <h1>This invitation<br /><em>has expired.</em></h1>
+          <p>The invitation link is no longer active.</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "center" }}>
+            <a
+              href={`https://wa.me/${supportWa}?text=${encodeURIComponent(reactivateMsg)}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ background: "#a7553f" }}
+            >
+              Host? Reactivate this link · ₹99 <Send size={14} />
+            </a>
+            <Link href="/">Create your own invitation <Send size={14} /></Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
   return <main className={styles.invitePage} data-theme={theme}>
     <ThreeCelebrationScene variant="ambient" speed={0.8} />
     {confetti && <div className={styles.confetti} aria-hidden="true">{Array.from({ length: 24 }, (_, index) => <i key={index} />)}</div>}
