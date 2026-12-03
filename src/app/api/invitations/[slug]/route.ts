@@ -172,6 +172,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     sanitizedUpdates.plan = resolveAllowedPlan(planInput, isAdmin);
   }
 
+  const expiresInput = rawBody.expires_at ?? rawBody.expiresAt;
+  if (typeof expiresInput === "string" && isAdmin) {
+    const parsedExpiry = new Date(expiresInput);
+    if (!isNaN(parsedExpiry.getTime())) {
+      sanitizedUpdates.expires_at = parsedExpiry.toISOString();
+    }
+  }
+
   const layoutInput = rawBody.layout_type ?? rawBody.layoutType;
   if (typeof layoutInput === "string") {
     const l = layoutInput.toLowerCase().trim();
