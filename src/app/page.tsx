@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,7 @@ import {
   Copy,
   ClipboardList,
   ExternalLink,
+  Eye,
   Gift,
   Pause,
   Volume2,
@@ -49,6 +50,18 @@ import {
 const ThreeCelebrationScene = dynamic(() => import("@/components/ThreeCelebrationScene"), {
   ssr: false,
   loading: () => <div className={styles.scenePlaceholder} aria-hidden="true" />,
+});
+
+const InviteClient = dynamic(() => import("./invite/[slug]/InviteClient"), {
+  ssr: false,
+  loading: () => (
+    <HeartLoader
+      variant="fullscreen"
+      theme="gold"
+      size="sm"
+      messages={["Preparing your live preview..."]}
+    />
+  ),
 });
 
 type EventType = "Wedding" | "Engagement" | "Birthday" | "Reception" | "Baby Shower" | "Other";
@@ -278,6 +291,7 @@ export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [showFullPreview, setShowFullPreview] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -290,6 +304,18 @@ export default function Home() {
     return Math.ceil((eventDay.getTime() - today.getTime()) / 86400000);
   }, [form.date]);
   const isMoreThanThreeDaysAway = daysUntilEvent !== null && daysUntilEvent > 3;
+
+  useEffect(() => {
+    if (!showWizard && !showFullPreview) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [showWizard, showFullPreview]);
 
   function togglePreviewAudio(url: string) {
     if (!url) {
@@ -1889,11 +1915,47 @@ export default function Home() {
                   <div className={styles.previewColumn}>
                     <div className={styles.previewLabel}>
                       <span>LIVE PREVIEW</span>
-                      <span>
-                        <Sparkles size={12} /> Updates as you type
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowFullPreview(true)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          background: "rgba(180, 148, 91, 0.14)",
+                          border: "1px solid rgba(180, 148, 91, 0.45)",
+                          color: "var(--ink)",
+                          borderRadius: "999px",
+                          padding: "4px 10px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Eye size={12} /> Full Interactive Preview
+                      </button>
                     </div>
                     <InvitationMock form={form} compact={true} />
+                    <button
+                      type="button"
+                      onClick={() => setShowFullPreview(true)}
+                      style={{
+                        marginTop: "-18px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "transparent",
+                        border: "none",
+                        color: "var(--terracotta)",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        textDecoration: "underline",
+                        textUnderlineOffset: "3px",
+                      }}
+                    >
+                      <Sparkles size={12} /> Experience {ARCHITECTURE_LAYOUTS.find((a) => a.id === (form.layoutType || "classic"))?.title || "Classic Stationery"} live
+                    </button>
                   </div>
                 </div>
 
@@ -1910,33 +1972,103 @@ export default function Home() {
                       {publishError}
                     </p>
                   )}
-                  {step < 4 ? (
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", justifyContent: "flex-end" }}>
                     <button
                       type="button"
-                      className={styles.nextButton}
-                      onClick={() => {
-                        if (validateStep(step)) {
-                          setStep(step + 1);
-                        }
+                      onClick={() => setShowFullPreview(true)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "transparent",
+                        border: "1px solid var(--line)",
+                        color: "var(--ink)",
+                        padding: "11px 16px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
                       }}
                     >
-                      Continue <ChevronRight size={16} />
+                      <Eye size={15} /> Live Preview
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.publishButton}
-                      onClick={publish}
-                      disabled={isPublishing}
-                    >
-                      {isPublishing ? "Publishing celebration..." : "Publish invitation"}{" "}
-                      <ArrowRight size={16} />
-                    </button>
-                  )}
+                    {step < 4 ? (
+                      <button
+                        type="button"
+                        className={styles.nextButton}
+                        onClick={() => {
+                          if (validateStep(step)) {
+                            setStep(step + 1);
+                          }
+                        }}
+                      >
+                        Continue <ChevronRight size={16} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.publishButton}
+                        onClick={publish}
+                        disabled={isPublishing}
+                      >
+                        {isPublishing ? "Publishing celebration..." : "Publish invitation"}{" "}
+                        <ArrowRight size={16} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {showFullPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full Live Invitation Preview"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 200,
+            background: "#faf7f0",
+            overflowY: "auto",
+          }}
+        >
+          <Suspense fallback={null}>
+            <InviteClient
+              slug="live-preview"
+              previewMode={true}
+              onClosePreview={() => setShowFullPreview(false)}
+              invite={{
+                slug: "live-preview",
+                eventType: form.eventType,
+                firstName: form.firstName.trim() || "First Name",
+                secondName: form.eventType === "Birthday" ? "" : form.secondName.trim() || "Partner Name",
+                age: form.age,
+                date: form.date || "2026-11-28",
+                time: form.time || "19:00",
+                venue: form.venue.trim() || "Venue / Destination",
+                address: form.address.trim(),
+                maps: form.maps.trim(),
+                message:
+                  form.message.trim() ||
+                  "Together with our families, we joyfully invite you to celebrate with us.",
+                contact: form.contact.trim(),
+                template: form.template || template || "Elegant Gold",
+                plan,
+                coverPhotoUrl: form.coverPhotoUrl,
+                galleryUrls: form.galleryUrls,
+                events: form.events,
+                dressCode: form.dressCode,
+                travelInfo: form.travelInfo,
+                musicUrl: form.musicUrl,
+                shagunUpi: form.shagunUpi,
+                registryUrl: form.registryUrl,
+                layoutType: form.layoutType || "classic",
+              }}
+            />
+          </Suspense>
         </div>
       )}
 

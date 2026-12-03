@@ -92,11 +92,15 @@ export default function InviteClient({
   slug,
   initialWishes = [],
   adsAllowed,
+  previewMode = false,
+  onClosePreview,
 }: {
   invite: Invite;
   slug: string;
   initialWishes?: Wish[];
   adsAllowed?: boolean;
+  previewMode?: boolean;
+  onClosePreview?: () => void;
 }) {
   const searchParams = useSearchParams();
   const guestName = (searchParams.get("guest") || searchParams.get("g") || "").trim();
@@ -106,12 +110,13 @@ export default function InviteClient({
   const [showCover, setShowCover] = useState(true);
 
   useEffect(() => {
+    if (previewMode) return;
     try {
       if (sessionStorage.getItem(`traxva_opened_${slug}`) === "true") {
         queueMicrotask(() => setShowCover(false));
       }
     } catch {}
-  }, [slug]);
+  }, [slug, previewMode]);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
 
@@ -227,7 +232,7 @@ export default function InviteClient({
   useEffect(() => { const timer = window.setTimeout(() => setShareUrl(window.location.href), 0); return () => window.clearTimeout(timer); }, []);
 
   const isDemoInvite = slug.toLowerCase() === "demo" || slug.toLowerCase().startsWith("demo-");
-  const rsvpEnabled = isDemoInvite || Boolean(invite.plan && invite.plan.toLowerCase() !== "starter");
+  const rsvpEnabled = previewMode || isDemoInvite || Boolean(invite.plan && invite.plan.toLowerCase() !== "starter");
 
   useEffect(() => {
     if (!rsvpEnabled || showCover || hintDismissed || showRsvp || sent) return;
@@ -263,6 +268,23 @@ export default function InviteClient({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setRsvpError("");
+    if (previewMode) {
+      setSent(true);
+      setConfetti(true);
+      window.setTimeout(() => setConfetti(false), 2600);
+      if (rsvp.message && rsvp.message.trim()) {
+        setWishes((prev) => [
+          {
+            id: crypto.randomUUID(),
+            name: rsvp.name.trim() || "Guest Preview",
+            message: rsvp.message.trim(),
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+      }
+      return;
+    }
     setIsSubmittingRsvp(true);
     try {
       const response = await fetch(`/api/invitations/${encodeURIComponent(slug)}/rsvp`, {
@@ -358,7 +380,20 @@ export default function InviteClient({
       />
     )}
 
-    {isHostView && (
+    {previewMode && (
+      <aside className={styles.hostBanner} aria-label="Live Preview Mode" style={{ position: "sticky", top: 0, zIndex: 120 }}>
+        <div className={styles.hostBannerInner}>
+          <span>✨ <strong>Live Preview</strong> · This is how your guests will experience your invitation before publishing.</span>
+          {onClosePreview && (
+            <button type="button" onClick={onClosePreview} className={styles.hostBannerBtn} style={{ cursor: "pointer", border: 0 }}>
+              ← Back to Editor
+            </button>
+          )}
+        </div>
+      </aside>
+    )}
+
+    {isHostView && !previewMode && (
       <aside className={styles.hostBanner} aria-label="Host Mode Preview">
         <div className={styles.hostBannerInner}>
           <span>👑 <strong>Host Preview Mode</strong> · You are viewing how guests experience this invitation.</span>
@@ -371,10 +406,21 @@ export default function InviteClient({
 
     <div className={`${styles.petal} ${styles.petalOne}`}>✦</div><div className={`${styles.petal} ${styles.petalTwo}`}>✧</div><div className={`${styles.petal} ${styles.petalThree}`}>✦</div>
     <div className={styles.inviteBack}>
-      <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "6px", textDecoration: "none", color: "inherit" }}>
-        <ChevronLeft size={15} />
-        <Image src="/images/traxva-logo.png" alt="TRAXVA" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
-      </Link>
+      {previewMode && onClosePreview ? (
+        <button
+          type="button"
+          onClick={onClosePreview}
+          style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "none", border: 0, color: "inherit", cursor: "pointer", padding: 0, font: "inherit" }}
+        >
+          <ChevronLeft size={15} />
+          <Image src="/images/traxva-logo.png" alt="TRAXVA" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
+        </button>
+      ) : (
+        <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "6px", textDecoration: "none", color: "inherit" }}>
+          <ChevronLeft size={15} />
+          <Image src="/images/traxva-logo.png" alt="TRAXVA" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
+        </Link>
+      )}
       <span><Sparkles size={13} /> {guestName ? `Dear ${guestName}` : "A moment worth sharing"}</span>
       <div className={styles.topActions}>
         <button
@@ -736,7 +782,7 @@ export default function InviteClient({
         </div>
       </section>
     )}
-    {!showCover && (
+    {!showCover && !previewMode && (
       <InviteAdBanner
         plan={invite.plan}
         whiteLabel={invite.whiteLabel}
