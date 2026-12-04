@@ -205,7 +205,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     if (!isNaN(parsedExpiry.getTime())) {
       sanitizedUpdates.expires_at = parsedExpiry.toISOString();
     }
-  } else if (resolvedPlanUpdate && resolvedPlanUpdate !== "starter" && isAdmin) {
+  } else if (resolvedPlanUpdate && isAdmin) {
     const effectiveDate = sanitizedUpdates.date || existingDateFromDb;
     const effectiveExpiry = existingExpiryFromDb;
     sanitizedUpdates.expires_at = computePlanExpiryIso(

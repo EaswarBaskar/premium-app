@@ -1247,13 +1247,13 @@ export default function Home() {
         <div className={`${styles.centerHeading} ${styles.scrollReveal}`}>
           <div className={styles.kicker}>SIMPLE, THOUGHTFUL PRICING</div>
           <h2>Good things, made <em>easy.</em></h2>
-          <p>Start free today. Premium paid plans coming soon!</p>
+          <p>Try a free 3-day invitation preview. Paid plans are not available yet.</p>
         </div>
         <div className={styles.pricingGrid}>
           <div className={`${styles.priceCard} ${styles.activePlanCard} ${styles.scrollReveal} ${styles.delay1}`}>
             <span className={styles.priceLabel}>STARTER</span>
             <h3>Free</h3>
-            <p>For trying something lovely</p>
+            <p>A short preview of your celebration page</p>
             <strong>
               ₹0 <small>forever</small>
             </strong>
@@ -1262,7 +1262,7 @@ export default function Home() {
                 <Check size={14} /> 1 invitation
               </li>
               <li>
-                <Check size={14} /> Basic templates
+                <Check size={14} /> Invitation page and link sharing
               </li>
               <li>
                 <Check size={14} /> 3-day validity
@@ -1276,19 +1276,19 @@ export default function Home() {
             <div className={styles.comingSoonTag}>COMING SOON</div>
             <span className={styles.priceLabel}>SIGNATURE</span>
             <h3>Beautifully yours</h3>
-            <p>For moments worth keeping</p>
+            <p>Planned paid plan · not available yet</p>
             <strong>
               ₹199 <small>one time</small>
             </strong>
             <ul>
               <li>
-                <Check size={14} /> Premium templates
+                <Check size={14} /> Premium templates (planned)
               </li>
               <li>
-                <Check size={14} /> 7-day validity
+                <Check size={14} /> Longer post-event access (planned)
               </li>
               <li>
-                <Check size={14} /> No watermark
+                <Check size={14} /> Ad-free invitation (planned)
               </li>
             </ul>
             <button type="button" disabled className={styles.comingSoonButton}>
@@ -1299,19 +1299,19 @@ export default function Home() {
             <div className={styles.comingSoonTag}>COMING SOON</div>
             <span className={styles.priceLabel}>KEEPSAKE</span>
             <h3>Every detail</h3>
-            <p>For celebrations in full bloom</p>
+            <p>Planned paid plan · not available yet</p>
             <strong>
               ₹399 <small>one time</small>
             </strong>
             <ul>
               <li>
-                <Check size={14} /> 30-day validity
+                <Check size={14} /> Extended keepsake access (planned)
               </li>
               <li>
-                <Check size={14} /> RSVP &amp; countdown
+                <Check size={14} /> RSVP and guest tools (planned)
               </li>
               <li>
-                <Check size={14} /> Advanced customization
+                <Check size={14} /> Advanced customization (planned)
               </li>
             </ul>
             <button type="button" disabled className={styles.comingSoonButton}>
@@ -1517,55 +1517,15 @@ export default function Home() {
                   </Link>
                 </div>
 
-                {/* Validity / Expiry Notice */}
-                {isMoreThanThreeDaysAway ? (
-                  <div className={styles.expiryWarningCard} role="note">
-                    <div className={styles.dashboardCardLeft}>
-                      <AlertTriangle size={20} color="#a13f35" style={{ flexShrink: 0 }} />
-                      <div>
-                        <strong>
-                          Event is {daysUntilEvent} days away — free link expires in 3 days
-                        </strong>
-                        <p>
-                          Your free link will stop working before your event and does not include RSVP collection. Unlock validity until your event + live RSVPs for ₹99.
-                        </p>
-                      </div>
+                <div className={styles.expiryWarningCard} role="note" style={{ background: "#faf7f2", borderColor: "var(--line)" }}>
+                  <div className={styles.dashboardCardLeft}>
+                    <Clock size={18} color="#a7553f" style={{ flexShrink: 0 }} />
+                    <div>
+                          <strong>Free link active for 3 days (view-only)</strong>
+                          <p>RSVP collection is planned for a future paid plan.</p>
                     </div>
-                    <a
-                      href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `Hi TRAXVA team! I want to activate full validity + RSVPs (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.upgradePayBtn}
-                    >
-                      Unlock RSVPs &amp; Validity · ₹99 <ArrowRight size={14} />
-                    </a>
                   </div>
-                ) : (
-                  <div className={styles.expiryWarningCard} role="note" style={{ background: "#faf7f2", borderColor: "var(--line)" }}>
-                    <div className={styles.dashboardCardLeft}>
-                      <Clock size={18} color="#a7553f" style={{ flexShrink: 0 }} />
-                      <div>
-                        <strong>Free link active for 3 days (view-only)</strong>
-                        <p>
-                          Copy your link before refreshing. Want guests to submit RSVPs &amp; wishes? Upgrade for ₹99.
-                        </p>
-                      </div>
-                    </div>
-                    <a
-                      href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `Hi TRAXVA team! I want to unlock RSVP collection (₹99) for my invitation "${title}" (slug: ${slug}, event date: ${form.date}). Link: ${shareUrl}`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.upgradePayBtn}
-                    >
-                      Unlock RSVPs · ₹99 <ArrowRight size={14} />
-                    </a>
-                  </div>
-                )}
-
+                </div>
                 {/* Host Dashboard Option */}
                 {isLoggedIn ? (
                   <div className={styles.dashboardCard}>
@@ -1724,7 +1684,7 @@ export default function Home() {
                             <div className={`${styles.dateValidityHint} ${styles.fullField}`} role="note">
                               <AlertTriangle size={15} color="#a13f35" style={{ flexShrink: 0 }} />
                               <span>
-                                Your event is in <strong>{daysUntilEvent} days</strong>. Free links stay active for <strong>3 days</strong> — you can publish a 3-day preview now and unlock validity until your event for <strong>₹99</strong>.
+                                Your free invitation is a <strong>3-day preview</strong>. Longer event access is planned for a future paid plan.
                               </span>
                             </div>
                           )}

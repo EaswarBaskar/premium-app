@@ -1259,7 +1259,7 @@ export default function AdminPage() {
               <div className={styles.checkItem}>
                 <div>
                   <strong>Starter Plan (₹0)</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Free 3-day validity, basic templates</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Free access through event + 3 days, RSVP tools</div>
                 </div>
                 <button
                   type="button"
@@ -1277,7 +1277,7 @@ export default function AdminPage() {
               <div className={styles.checkItem}>
                 <div>
                   <strong>Signature Plan (₹199)</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>7-day validity, RSVP analytics</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Planned: longer access, ad-free pages, custom domains</div>
                 </div>
                 <button
                   type="button"
@@ -1295,7 +1295,7 @@ export default function AdminPage() {
               <div className={styles.checkItem}>
                 <div>
                   <strong>Keepsake Plan (₹399)</strong>
-                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Forever archive, custom domain</div>
+                  <div style={{ fontSize: "11px", color: "#8c857a" }}>Planned: 30-day post-event archive and white-label pages</div>
                 </div>
                 <button
                   type="button"

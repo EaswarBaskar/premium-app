@@ -164,9 +164,6 @@ export const localStore = {
     const currentExpiry = inv.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
     const newExpiry = new Date(Math.max(Date.now(), currentExpiry) + extraDays * 86400000).toISOString();
     inv.expires_at = newExpiry;
-    if (!inv.plan || inv.plan === "starter") {
-      inv.plan = "signature";
-    }
     saveDb(db);
     return newExpiry;
   },

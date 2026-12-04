@@ -91,7 +91,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (isStarterPlan(invite.plan)) {
       return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
     }
-
     const closedReason = checkEventClosed(invite.expires_at, invite.date);
     if (closedReason) {
       return NextResponse.json({ error: closedReason }, { status: 410, headers: rateLimit.headers });
@@ -119,7 +118,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!invite) {
     return NextResponse.json({ error: "Invitation not found." }, { status: 404, headers: rateLimit.headers });
   }
-
   if (isStarterPlan(invite.plan)) {
     return NextResponse.json({ error: "RSVP collection is available on paid plans." }, { status: 403, headers: rateLimit.headers });
   }

@@ -339,7 +339,7 @@ export default function InviteClient({
   function addToCalendar() { const eventsIcs = events.map((event, index) => { const start = new Date(`${event.date}T${event.time || "19:00"}`); const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); return ["BEGIN:VEVENT", `UID:invite7-${slug}-${index}@invite7.in`, `DTSTAMP:${calendarValue(new Date())}`, `DTSTART:${calendarValue(start)}`, `DTEND:${calendarValue(end)}`, `SUMMARY:${icsText(`${displayName} · ${event.name}`)}`, `LOCATION:${icsText(`${event.venue}, ${event.address || ""}`)}`, `DESCRIPTION:${icsText(invite.message)}`, "END:VEVENT"].join("\r\n"); }).join("\r\n"); const calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TRAXVA//Invitation//EN", eventsIcs, "END:VCALENDAR"].join("\r\n"); const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `${invite.firstName}-events.ics`; link.click(); URL.revokeObjectURL(url); }
   if (expired) {
     const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
-    const reactivateMsg = `Hi TRAXVA team! My invitation "${displayName}" (slug: ${slug}, event date: ${invite.date}) has expired. I'd like to reactivate it for ₹99.`;
+    const reactivateMsg = `Hi TRAXVA team! My invitation "${displayName}" (slug: ${slug}, event date: ${invite.date}) has expired. Can you tell me about reactivation?`;
     return (
       <main className={styles.expired}>
         <div className={styles.expiredCard}>
@@ -353,7 +353,7 @@ export default function InviteClient({
               rel="noreferrer"
               style={{ background: "#a7553f" }}
             >
-              Host? Reactivate this link · ₹99 <Send size={14} />
+              Host? Ask about reactivation <Send size={14} />
             </a>
             <Link href="/">Create your own invitation <Send size={14} /></Link>
           </div>

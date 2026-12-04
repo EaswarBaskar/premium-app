@@ -838,7 +838,7 @@ function formatWaNumber(phone: string) {
             const expiresBeforeEvent = countdownDays !== null && daysRemaining < countdownDays;
             const expiryDateLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(invitation.expiresAt));
             const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
-            const waText = `Hi TRAXVA team! I want to extend validity (₹99) for my invitation "${hostTitle}" (slug: ${activeSlug}, event date: ${invitation.date}).`;
+            const waText = `Hi TRAXVA team! I have a question about my invitation "${hostTitle}" (slug: ${activeSlug}, event date: ${invitation.date}).`;
             const needsAttention = isExpired || expiresBeforeEvent || daysRemaining <= 3;
 
             return (
@@ -860,7 +860,7 @@ function formatWaNumber(phone: string) {
               >
                 <span>
                   {isExpired ? (
-                    <><strong>Invitation link expired</strong> on {expiryDateLabel}. Guests cannot open or RSVP until reactivated.</>
+                    <><strong>Invitation link expired</strong> on {expiryDateLabel}. Guests can no longer view or RSVP.</>
                   ) : expiresBeforeEvent ? (
                     <><strong>Link expires in {daysRemaining} {daysRemaining === 1 ? "day" : "days"} ({expiryDateLabel})</strong> — before your celebration in {countdownDays} days.</>
                   ) : (
@@ -883,7 +883,7 @@ function formatWaNumber(phone: string) {
                       whiteSpace: "nowrap",
                     }}
                   >
-                    {isExpired ? "Reactivate · ₹99" : "Keep Live Until Event · ₹99"}
+                    {isExpired ? "Ask about reactivation" : "Contact support"}
                   </a>
                 )}
               </div>

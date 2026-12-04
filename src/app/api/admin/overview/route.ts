@@ -726,7 +726,7 @@ export async function PATCH(request: Request) {
     }
     const currentExpiry = inv.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
     const newExpiry = new Date(Math.max(Date.now(), currentExpiry) + days * 86400000).toISOString();
-    const nextPlan = !inv.plan || inv.plan === "starter" ? "signature" : inv.plan;
+    const nextPlan = inv.plan || "starter";
     const { error: updateErr } = await supabase
       .from("invitations")
       .update({ expires_at: newExpiry, plan: nextPlan })
