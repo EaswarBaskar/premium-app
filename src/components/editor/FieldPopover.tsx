@@ -161,10 +161,8 @@ export function FieldPopover({
       if (!target) return;
       if (popoverRef.current?.contains(target)) return;
       if (anchorEl && anchorEl.contains(target)) return;
-      if (
-        target instanceof Element &&
-        target.closest('[data-editor-topbar="true"] [data-field]')
-      ) {
+      const el = target instanceof Element ? target : target.parentElement;
+      if (el?.closest("[data-field]")) {
         return;
       }
       onClose();
