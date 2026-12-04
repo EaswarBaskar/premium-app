@@ -218,7 +218,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
   const layoutInput = rawBody.layout_type ?? rawBody.layoutType;
   if (typeof layoutInput === "string") {
     const l = layoutInput.toLowerCase().trim();
-    if (["classic", "cinematic", "cartoon", "royalscroll", "magazine"].includes(l)) {
+    if (
+      [
+        "classic",
+        "cinematic",
+        "cartoon",
+        "royalscroll",
+        "magazine",
+        "watercolor",
+        "kinetic",
+        "glassmorphic",
+        "polaroid",
+        "botanical3d",
+        "neonoir",
+      ].includes(l)
+    ) {
       sanitizedUpdates.layout_type = l;
     }
   }

@@ -98,6 +98,12 @@ export const ARCHITECTURE_LAYOUTS = [
   { id: "cartoon", title: "Cartoon & Caricature", icon: "🎨", desc: "Floral rickshaw, animated avatars & Jaimala garland mini-game" },
   { id: "royalScroll", title: "Rajwadi Farman", icon: "📜", desc: "Ancient royal proclamation with carved gold rollers & shlokas" },
   { id: "magazine", title: "Haute Magazine", icon: "✨", desc: "Vogue / Vanity Fair high-fashion editorial spread" },
+  { id: "watercolor", title: "Watercolor Romance", icon: "❀", desc: "Brush-masked photos, pastel splatters, love story & bento events" },
+  { id: "kinetic", title: "Kinetic Editorial", icon: "⚡", desc: "Scrolling marquee ribbons, kinetic typography & rotating seal" },
+  { id: "glassmorphic", title: "Aurora Glass", icon: "◈", desc: "Drifting aurora mesh gradients & frosted glassmorphic cards" },
+  { id: "polaroid", title: "Scrapbook Polaroid", icon: "📸", desc: "Tilted Polaroids, masking tape & 35mm film-strip gallery" },
+  { id: "botanical3d", title: "Floating Botanicals", icon: "🌿", desc: "Terracotta & sage arches with floating botanical animations" },
+  { id: "neonoir", title: "Midnight Afterparty", icon: "🥂", desc: "Obsidian noir, liquid gold, spotlight sweep & equalizer bars" },
 ];
 
 export const CURATED_MUSIC = [

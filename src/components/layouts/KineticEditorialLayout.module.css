@@ -1,0 +1,236 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap");
+
+.shell {
+  background: #faf8f4;
+  color: #121212;
+  font-family: "Space Grotesk", sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.marqueeBar {
+  background: #121212;
+  color: #faf8f4;
+  padding: 10px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border-bottom: 2px solid #ff5a36;
+}
+
+.marqueeTrack {
+  display: inline-flex;
+  gap: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.hero {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+  position: relative;
+}
+
+.heroTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.issueTag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border: 1.5px solid #121212;
+  border-radius: 999px;
+}
+
+.rotatingStamp {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 1.5px dashed #ff5a36;
+  color: #ff5a36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  padding: 8px;
+}
+
+.kineticTitle {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(54px, 9vw, 108px);
+  line-height: 0.94;
+  font-weight: 400;
+  margin: 0 0 24px;
+  letter-spacing: -2px;
+}
+
+.accentItalic {
+  font-style: italic;
+  color: #ff5a36;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 28px;
+  align-items: end;
+}
+
+.heroPhoto {
+  height: 420px;
+  border-radius: 20px;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid #121212;
+  box-shadow: 10px 10px 0 #121212;
+}
+
+.heroMetaCard {
+  background: #ffffff;
+  border: 2px solid #121212;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 8px 8px 0 #ff5a36;
+}
+
+.heroMetaCard p {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #3a3a3a;
+  margin: 0 0 20px;
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primaryBtn {
+  background: #ff5a36;
+  color: #ffffff;
+  border: 2px solid #121212;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.secondaryBtn {
+  background: #faf8f4;
+  color: #121212;
+  border: 2px solid #121212;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.scheduleSection {
+  max-width: 1080px;
+  margin: 48px auto;
+  padding: 0 24px;
+}
+
+.sectionEyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #ff5a36;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.sectionTitle {
+  font-family: "Instrument Serif", serif;
+  font-size: 44px;
+  margin: 0 0 28px;
+  font-weight: 400;
+}
+
+.eventRow {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 24px;
+  background: #ffffff;
+  border: 2px solid #121212;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eventRow:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 #121212;
+}
+
+.eventIndex {
+  font-family: "Instrument Serif", serif;
+  font-style: italic;
+  font-size: 32px;
+  color: #ff5a36;
+}
+
+.eventTitle {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.eventSub {
+  font-size: 13px;
+  color: #555;
+}
+
+.eventTimePill {
+  background: #121212;
+  color: #faf8f4;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.countdownSection {
+  max-width: 1080px;
+  margin: 0 auto 64px;
+  padding: 0 24px;
+}
+
+@media (max-width: 768px) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+  }
+  .heroPhoto {
+    height: 290px;
+  }
+  .eventRow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}

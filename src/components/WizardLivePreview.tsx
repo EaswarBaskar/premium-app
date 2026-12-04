@@ -20,6 +20,30 @@ const MagazineEditorialLayout = dynamic(
   () => import("@/components/layouts/MagazineEditorialLayout"),
   { ssr: false, loading: () => <PreviewLoading label="Haute Magazine" /> }
 );
+const WatercolorRomanceLayout = dynamic(
+  () => import("@/components/layouts/WatercolorRomanceLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Watercolor Romance" /> }
+);
+const KineticEditorialLayout = dynamic(
+  () => import("@/components/layouts/KineticEditorialLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Kinetic Editorial" /> }
+);
+const AuroraGlassLayout = dynamic(
+  () => import("@/components/layouts/AuroraGlassLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Aurora Glass" /> }
+);
+const ScrapbookPolaroidLayout = dynamic(
+  () => import("@/components/layouts/ScrapbookPolaroidLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Scrapbook Polaroid" /> }
+);
+const FloatingBotanicalsLayout = dynamic(
+  () => import("@/components/layouts/FloatingBotanicalsLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Floating Botanicals" /> }
+);
+const MidnightAfterpartyLayout = dynamic(
+  () => import("@/components/layouts/MidnightAfterpartyLayout"),
+  { ssr: false, loading: () => <PreviewLoading label="Midnight Afterparty" /> }
+);
 
 function PreviewLoading({ label }: { label: string }) {
   return (
@@ -67,7 +91,7 @@ export default function WizardLivePreview({
   invite,
   onOpenFullPreview,
 }: WizardLivePreviewProps) {
-  const activeLayout = (invite.layoutType || "classic").toLowerCase().replace(/[^a-z]/g, "");
+  const activeLayout = (invite.layoutType || "classic").toLowerCase().replace(/[^a-z0-9]/g, "");
   const displayName =
     invite.eventType === "Birthday"
       ? invite.firstName
@@ -112,6 +136,18 @@ export default function WizardLivePreview({
           <CartoonCaricatureLayout {...sharedProps} />
         ) : activeLayout === "royalscroll" ? (
           <RoyalScrollLayout {...sharedProps} />
+        ) : activeLayout === "watercolor" ? (
+          <WatercolorRomanceLayout {...sharedProps} />
+        ) : activeLayout === "kinetic" ? (
+          <KineticEditorialLayout {...sharedProps} />
+        ) : activeLayout === "glassmorphic" ? (
+          <AuroraGlassLayout {...sharedProps} />
+        ) : activeLayout === "polaroid" ? (
+          <ScrapbookPolaroidLayout {...sharedProps} />
+        ) : activeLayout === "botanical3d" ? (
+          <FloatingBotanicalsLayout {...sharedProps} />
+        ) : activeLayout === "neonoir" ? (
+          <MidnightAfterpartyLayout {...sharedProps} />
         ) : (
           <MagazineEditorialLayout {...sharedProps} />
         )}

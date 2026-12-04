@@ -2,6 +2,7 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: 80px 24px 110px;
+  overflow-x: clip;
 }
 
 .sectionHeader {
@@ -85,7 +86,223 @@
   color: #fdfaf3;
 }
 
-/* 3-Column Luxury Card Grid */
+/* Tactile Fanned Deck Stage */
+.deckStage {
+  position: relative;
+  width: 100%;
+  min-height: 550px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  overflow: visible;
+  overscroll-behavior-x: contain;
+  padding: 16px 0 28px;
+}
+
+.deckCardSlot {
+  position: absolute;
+  width: min(350px, 84vw);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.deckCardSlot .luxuryCard {
+  min-height: 490px;
+  transition: box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.deckCardSlot .luxuryCard:hover {
+  transform: none;
+}
+
+.deckCardActive .luxuryCard {
+  cursor: grab;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.26),
+    0 10px 26px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.35);
+}
+
+.deckCardActive .luxuryCard:active {
+  cursor: grabbing;
+}
+
+/* Specular gold foil sheen following cursor */
+.foilSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 232, 168, 0.22),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.deckCardActive:hover .foilSheen {
+  opacity: 1;
+}
+
+/* Deck Controls & Active Card Metadata Bar */
+.deckFooter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.deckNavRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.deckNavBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid #ded7cb;
+  background: #faf7f2;
+  color: #171615;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.deckNavBtn:hover {
+  border-color: #263b33;
+  background: #263b33;
+  color: #fdfaf3;
+}
+
+.deckCounter {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #5c564e;
+  min-width: 68px;
+  text-align: center;
+}
+
+.deckActiveMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 780px;
+  background: #faf7f2;
+  border: 1px solid #e5dfd3;
+  border-radius: 18px;
+  padding: 16px 22px;
+}
+
+.deckQuickActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.deckPreviewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #263b33;
+  color: #fdfaf3;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.deckPreviewLink:hover {
+  background: #1a2a24;
+  transform: translateY(-1px);
+}
+
+.deckSelectBtn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid #cfc6b8;
+  background: #ffffff;
+  color: #171615;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.deckSelectBtn:hover {
+  border-color: #a7553f;
+  color: #a7553f;
+}
+
+.deckDots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.deckDotBtn {
+  border: 1px solid #ded7cb;
+  background: transparent;
+  color: #5c564e;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.deckDotBtn:hover {
+  border-color: #b4945b;
+  color: #171615;
+}
+
+.deckDotBtnActive {
+  background: #171615;
+  border-color: #171615;
+  color: #fdfaf3;
+}
+
+.swipeHint {
+  font-size: 11px;
+  color: #746f68;
+  letter-spacing: 0.3px;
+}
+
+@media (max-width: 640px) {
+  .deckStage {
+    min-height: 500px;
+    padding: 8px 0 20px;
+  }
+  .deckCardSlot {
+    width: min(310px, 82vw);
+  }
+  .deckCardSlot .luxuryCard {
+    min-height: 455px;
+  }
+  .deckActiveMeta {
+    padding: 14px 16px;
+  }
+}
+
+/* 3-Column Luxury Card Grid (legacy fallback) */
 .cardGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -167,7 +384,7 @@
   top: 18px;
   right: 18px;
   z-index: 3;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(18, 14, 12, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--card-accent, rgba(212, 175, 55, 0.6));
@@ -178,6 +395,13 @@
   padding: 4px 10px;
   border-radius: 999px;
   text-transform: uppercase;
+}
+
+.themeChristianMinimal .topBadge,
+.themeMinimalLuxury .topBadge {
+  background: rgba(30, 25, 20, 0.88);
+  color: #fdfaf3;
+  border-color: rgba(139, 111, 71, 0.55);
 }
 
 /* Card Content Hierarchy */
@@ -555,6 +779,95 @@
   background-color: var(--card-bg);
   background-image:
     radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.6) 0%, transparent 65%);
+}
+
+/* Theme 10: Watercolor Romance (Gallery White & Blush Lavender) */
+.themeWatercolorRomance {
+  --card-bg: #fcf8f8;
+  --card-fg: #3c2f2f;
+  --card-muted: #7a6868;
+  --card-accent: #c88d8d;
+  --card-accent-soft: rgba(200, 141, 141, 0.2);
+  --card-foil-border: rgba(200, 141, 141, 0.45);
+  --card-foil-subtle: rgba(200, 141, 141, 0.2);
+  --card-foil-gradient: linear-gradient(135deg, #4a3a3a 0%, #c88d8d 60%, #a88fb8 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 25% 25%, rgba(235, 198, 206, 0.45) 0%, transparent 55%),
+    radial-gradient(circle at 75% 75%, rgba(215, 200, 228, 0.4) 0%, transparent 55%);
+}
+
+/* Theme 11: Kinetic Editorial (Off-White & Electric Vermilion) */
+.themeKineticEditorial {
+  --card-bg: #faf8f4;
+  --card-fg: #121212;
+  --card-muted: #555555;
+  --card-accent: #ff5a36;
+  --card-accent-soft: rgba(255, 90, 54, 0.16);
+  --card-foil-border: rgba(18, 18, 18, 0.45);
+  --card-foil-subtle: rgba(255, 90, 54, 0.22);
+  --card-foil-gradient: linear-gradient(135deg, #121212 0%, #ff5a36 75%, #ff936e 100%);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(circle at 80% 20%, rgba(255, 90, 54, 0.14) 0%, transparent 55%);
+}
+
+/* Theme 12: Aurora Glass (Twilight Mesh & Rose-Violet) */
+.themeAuroraGlass {
+  --card-bg: #100d21;
+  --card-fg: #f7f4ff;
+  --card-muted: #c7bce6;
+  --card-accent: #ec86b9;
+  --card-accent-soft: rgba(236, 134, 185, 0.22);
+  --card-foil-border: rgba(236, 134, 185, 0.48);
+  --card-foil-subtle: rgba(142, 123, 255, 0.28);
+  --card-foil-gradient: linear-gradient(135deg, #ffffff 0%, #ec86b9 55%, #8e7bff 100%);
+  background-color: var(--card-bg);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(236, 134, 185, 0.32) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(121, 108, 255, 0.3) 0%, transparent 60%);
+}
+
+/* Theme 13: Scrapbook Polaroid (Warm Cream & Terracotta Ink) */
+.themeScrapbookPolaroid {
+  --card-bg: #f5efe6;
+  --card-fg: #2f2822;
+  --card-muted: #726456;
+  --card-accent: #b44b3a;
+  --card-accent-soft: rgba(180, 75, 58, 0.18);
+  --card-foil-border: rgba(180, 75, 58, 0.42);
+  --card-foil-subtle: rgba(180, 75, 58, 0.2);
+  --card-foil-gradient: linear-gradient(135deg, #2f2822 0%, #b44b3a 70%, #d47c6a 100%);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(rgba(160, 140, 115, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Theme 14: Floating Botanicals (Linen Sage & Terracotta) */
+.themeFloatingBotanicals {
+  --card-bg: #f2ede4;
+  --card-fg: #243328;
+  --card-muted: #5a6a5e;
+  --card-accent: #c66b4e;
+  --card-accent-soft: rgba(198, 107, 78, 0.18);
+  --card-foil-border: rgba(91, 120, 98, 0.45);
+  --card-foil-subtle: rgba(198, 107, 78, 0.22);
+  --card-foil-gradient: linear-gradient(135deg, #243328 0%, #5b7862 55%, #c66b4e 100%);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.55) 0%, transparent 65%);
+}
+
+/* Theme 15: Midnight Afterparty (Obsidian Noir & Liquid Gold) */
+.themeMidnightAfterparty {
+  --card-bg: #08080b;
+  --card-fg: #f6efe2;
+  --card-muted: #bcae92;
+  --card-accent: #e8c87d;
+  --card-accent-soft: rgba(232, 200, 125, 0.22);
+  --card-foil-border: rgba(232, 200, 125, 0.55);
+  --card-foil-subtle: rgba(232, 200, 125, 0.25);
+  --card-foil-gradient: linear-gradient(135deg, #fff6df 0%, #e8c87d 55%, #b98f3f 100%);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(circle at 50% 15%, rgba(232, 200, 125, 0.22) 0%, transparent 60%);
 }
 
 @media (max-width: 960px) {

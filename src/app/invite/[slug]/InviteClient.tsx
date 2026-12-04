@@ -18,6 +18,12 @@ import CinematicMicrositeLayout from "@/components/layouts/CinematicMicrositeLay
 import CartoonCaricatureLayout from "@/components/layouts/CartoonCaricatureLayout";
 import RoyalScrollLayout from "@/components/layouts/RoyalScrollLayout";
 import MagazineEditorialLayout from "@/components/layouts/MagazineEditorialLayout";
+import WatercolorRomanceLayout from "@/components/layouts/WatercolorRomanceLayout";
+import KineticEditorialLayout from "@/components/layouts/KineticEditorialLayout";
+import AuroraGlassLayout from "@/components/layouts/AuroraGlassLayout";
+import ScrapbookPolaroidLayout from "@/components/layouts/ScrapbookPolaroidLayout";
+import FloatingBotanicalsLayout from "@/components/layouts/FloatingBotanicalsLayout";
+import MidnightAfterpartyLayout from "@/components/layouts/MidnightAfterpartyLayout";
 import ExportStudioModal from "@/components/ExportStudioModal";
 import InviteAdBanner from "@/components/InviteAdBanner";
 import { sanitizeUrl } from "@/lib/sanitize";
@@ -40,6 +46,12 @@ export const STATIONERY_THEMES = [
   { id: "bollywoodLuxury", label: "Bollywood Luxury", icon: "★" },
   { id: "gardenFloral", label: "Floral Premium", icon: "🌿" },
   { id: "modernIvory", label: "Minimal Luxury", icon: "✧" },
+  { id: "watercolorRomance", label: "Watercolor Romance", icon: "🎨" },
+  { id: "kineticEditorial", label: "Kinetic Editorial", icon: "⚡" },
+  { id: "auroraGlass", label: "Aurora Glass", icon: "◈" },
+  { id: "scrapbookPolaroid", label: "Scrapbook Polaroid", icon: "📸" },
+  { id: "floatingBotanicals", label: "Floating Botanicals", icon: "❦" },
+  { id: "midnightAfterparty", label: "Midnight Afterparty", icon: "🥂" },
   { id: "elegantGold", label: "Elegant Gold", icon: "✦" },
 ];
 
@@ -49,6 +61,12 @@ export const LAYOUT_OPTIONS = [
   { id: "cartoon", label: "Cartoon & Doodle", icon: "🎨" },
   { id: "royalscroll", label: "Rajwadi Scroll", icon: "📜" },
   { id: "magazine", label: "Haute Magazine", icon: "✨" },
+  { id: "watercolor", label: "Watercolor Romance", icon: "❀" },
+  { id: "kinetic", label: "Kinetic Editorial", icon: "⚡" },
+  { id: "glassmorphic", label: "Aurora Glass", icon: "◈" },
+  { id: "polaroid", label: "Scrapbook Polaroid", icon: "📸" },
+  { id: "botanical3d", label: "Floating Botanicals", icon: "🌿" },
+  { id: "neonoir", label: "Midnight Afterparty", icon: "🥂" },
 ];
 
 function formatPhone(phone?: string) {
@@ -198,7 +216,7 @@ export default function InviteClient({
   const rawLayout = isDemo
     ? (userLayout || searchParams.get("layout") || invite.layoutType || "classic")
     : (invite.layoutType || searchParams.get("layout") || "classic");
-  const activeLayout = (rawLayout || "classic").toLowerCase().replace(/[^a-z]/g, "");
+  const activeLayout = (rawLayout || "classic").toLowerCase().replace(/[^a-z0-9]/g, "");
 
   function handleSelectLayout(layoutId: string) {
     if (!isDemo) return;
@@ -538,6 +556,72 @@ export default function InviteClient({
       />
     ) : activeLayout === "magazine" ? (
       <MagazineEditorialLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "watercolor" ? (
+      <WatercolorRomanceLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "kinetic" ? (
+      <KineticEditorialLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "glassmorphic" ? (
+      <AuroraGlassLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "polaroid" ? (
+      <ScrapbookPolaroidLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "botanical3d" ? (
+      <FloatingBotanicalsLayout
+        invite={invite}
+        displayName={displayName}
+        onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}
+        onCalendarClick={addToCalendar}
+        onShagunClick={() => setShowShagunModal(true)}
+        dateLabel={dateLabel}
+        timeLabel={timeLabel}
+        targetDate={`${invite.date}T${invite.time || "19:00"}`}
+      />
+    ) : activeLayout === "neonoir" ? (
+      <MidnightAfterpartyLayout
         invite={invite}
         displayName={displayName}
         onRsvpClick={rsvpEnabled ? () => setShowRsvp(true) : undefined}

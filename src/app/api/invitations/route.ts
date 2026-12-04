@@ -106,7 +106,19 @@ export async function POST(request: Request) {
   const plan = resolveAllowedPlan(body.plan, isAdmin);
 
   const rawLayout = String(body.layoutType || "classic").toLowerCase().trim();
-  const layoutType = ["classic", "cinematic", "cartoon", "royalscroll", "magazine"].includes(rawLayout)
+  const layoutType = [
+    "classic",
+    "cinematic",
+    "cartoon",
+    "royalscroll",
+    "magazine",
+    "watercolor",
+    "kinetic",
+    "glassmorphic",
+    "polaroid",
+    "botanical3d",
+    "neonoir",
+  ].includes(rawLayout)
     ? rawLayout
     : "classic";
 

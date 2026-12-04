@@ -1,0 +1,162 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap");
+
+.shell {
+  min-height: 100vh;
+  background: #070709;
+  color: #f6efe2;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  padding: 44px 20px 72px;
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlightSweep {
+  position: absolute;
+  top: -150px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 680px;
+  height: 460px;
+  background: radial-gradient(ellipse at center, rgba(232, 200, 125, 0.22), transparent 68%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(232, 200, 125, 0.22);
+  padding-bottom: 14px;
+  margin-bottom: 36px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #e8c87d;
+}
+
+.eqBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+
+.eqBar {
+  width: 3px;
+  background: #e8c87d;
+  border-radius: 2px;
+}
+
+.heroSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+
+.noirTitle {
+  font-family: "Cinzel", serif;
+  font-size: clamp(38px, 5.5vw, 62px);
+  line-height: 1.06;
+  margin: 0 0 16px;
+  background: linear-gradient(135deg, #fff6df 0%, #e8c87d 60%, #b98f3f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.noirCopy {
+  font-size: 14px;
+  line-height: 1.75;
+  color: rgba(246, 239, 226, 0.78);
+  margin: 0 0 22px;
+}
+
+.heroFrame {
+  height: 400px;
+  border-radius: 18px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(232, 200, 125, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.ctaGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.goldBtn {
+  background: linear-gradient(135deg, #e8c87d 0%, #c69a45 100%);
+  color: #0b0a09;
+  border: none;
+  padding: 13px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.noirOutlineBtn {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f6efe2;
+  border: 1px solid rgba(232, 200, 125, 0.35);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.itineraryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.noirCard {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(232, 200, 125, 0.22);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.noirCard h3 {
+  font-family: "Cinzel", serif;
+  font-size: 20px;
+  color: #e8c87d;
+  margin: 0 0 8px;
+}
+
+.noirCard p {
+  font-size: 13px;
+  color: rgba(246, 239, 226, 0.72);
+  margin: 0;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .heroSplit {
+    grid-template-columns: 1fr;
+  }
+  .heroFrame {
+    height: 280px;
+  }
+}

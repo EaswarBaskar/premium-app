@@ -1,0 +1,212 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,600;1,500&display=swap");
+
+.shell {
+  min-height: 100vh;
+  background: #f5efe6;
+  background-image: radial-gradient(rgba(160, 140, 115, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: #2f2822;
+  font-family: "IBM Plex Mono", monospace;
+  padding: 44px 20px 72px;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.headerNote {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.stampBadge {
+  display: inline-block;
+  border: 2px dashed #b44b3a;
+  color: #b44b3a;
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  margin-bottom: 12px;
+}
+
+.handwrittenTitle {
+  font-family: "Caveat", cursive;
+  font-size: clamp(50px, 7vw, 76px);
+  margin: 0;
+  color: #2c241e;
+  line-height: 1;
+}
+
+.subLine {
+  font-size: 12px;
+  color: #786a5c;
+  margin-top: 8px;
+}
+
+.polaroidStage {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 32px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+
+.polaroidFrame {
+  position: relative;
+  background: #ffffff;
+  padding: 16px 16px 46px;
+  border-radius: 4px;
+  box-shadow: 0 20px 45px rgba(55, 42, 30, 0.16);
+}
+
+.maskingTape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  width: 110px;
+  height: 26px;
+  background: rgba(236, 214, 168, 0.82);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.polaroidPhoto {
+  width: 100%;
+  height: 320px;
+  background-size: cover;
+  background-position: center;
+}
+
+.polaroidCaption {
+  font-family: "Caveat", cursive;
+  font-size: 26px;
+  text-align: center;
+  color: #3d3228;
+  margin-top: 12px;
+}
+
+.noteCard {
+  background: #fffdf9;
+  border: 1px solid #dfd3c3;
+  padding: 28px;
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 #dfd3c3;
+}
+
+.noteCard h2 {
+  font-family: "Playfair Display", serif;
+  font-size: 28px;
+  margin: 0 0 12px;
+}
+
+.noteCard p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #5c5044;
+  margin: 0 0 20px;
+}
+
+.btnRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.retroBtn {
+  background: #b44b3a;
+  color: #fff;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.retroOutline {
+  background: #ffffff;
+  color: #2f2822;
+  border: 1px solid #bfb1a0;
+  padding: 11px 16px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.filmStrip {
+  background: #1f1b18;
+  padding: 18px;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 44px;
+}
+
+.filmFrame {
+  background: #fff;
+  padding: 10px 10px 26px;
+  border-radius: 3px;
+}
+
+.filmImg {
+  height: 165px;
+  background-size: cover;
+  background-position: center;
+}
+
+.filmCap {
+  font-family: "Caveat", cursive;
+  font-size: 20px;
+  margin-top: 8px;
+  color: #332a22;
+  text-align: center;
+}
+
+.eventsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.eventTicket {
+  background: #fffdf9;
+  border: 1.5px dashed #b9aa97;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.eventTicket h3 {
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+
+.eventTicket p {
+  font-size: 12px;
+  color: #6b5d50;
+  margin: 0;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .polaroidStage {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,6 +1,18 @@
-export type LayoutType = "classic" | "cinematic" | "cartoon" | "royalscroll" | "magazine";
+export type LayoutType =
+  | "classic"
+  | "cinematic"
+  | "cartoon"
+  | "royalscroll"
+  | "magazine"
+  | "watercolor"
+  | "kinetic"
+  | "glassmorphic"
+  | "polaroid"
+  | "botanical3d"
+  | "neonoir";
 
 export type MarketplaceCategory =
+  | "Modern & Trendy"
   | "Cultural & Regional"
   | "Destination & Glam"
   | "Editorial & Minimal";
@@ -42,6 +54,169 @@ export interface TemplatePreset {
 }
 
 export const MARKETPLACE_PRESETS: TemplatePreset[] = [
+  {
+    id: "watercolor-romance",
+    name: "Watercolor Romance",
+    themeKey: "watercolorRomance",
+    showcaseStyleKey: "themeWatercolorRomance",
+    defaultLayout: "watercolor",
+    category: "Modern & Trendy",
+    badge: "🎨 Bestseller Look",
+    description: "Brush-masked photos, pastel splatters, love story timeline & bento events",
+    crestIcon: "❀",
+    kicker: "WE ARE GETTING MARRIED",
+    eyebrow: "Together with our families",
+    sampleFirstName: "Nikhil",
+    sampleSecondName: "Ruchi",
+    tagline: "Every love story is beautiful, but ours is my favourite",
+    sampleDate: "14 · 02 · 2027",
+    sampleVenue: "Taj Palace Gardens, New Delhi",
+    subtitle: "Watercolor Brush · Love Story & Bento Gallery",
+    chips: ["Watercolor Masks", "Love Timeline", "WhatsApp + Live RSVP"],
+    defaultMessage:
+      "We are overjoyed to invite you to celebrate our love story, laughter, and the beginning of our forever together.",
+    defaultEvents: [
+      { name: "Haldi & Floral Morning", time: "10:30" },
+      { name: "Sangeet & Cocktail", time: "19:30" },
+      { name: "Wedding Pheras", time: "17:00" },
+      { name: "Grand Reception", time: "20:30" },
+    ],
+  },
+  {
+    id: "kinetic-editorial",
+    name: "Kinetic Editorial",
+    themeKey: "kineticEditorial",
+    showcaseStyleKey: "themeKineticEditorial",
+    defaultLayout: "kinetic",
+    category: "Modern & Trendy",
+    badge: "⚡ Gen-Z Trendy",
+    description: "Scrolling marquee ribbons, kinetic typography & rotating save-the-date seal",
+    crestIcon: "✳",
+    kicker: "EDITION 2027 · SAVE THE DATE",
+    eyebrow: "Two souls, one bold chapter",
+    sampleFirstName: "Arjun",
+    sampleSecondName: "Naina",
+    tagline: "Come for the vows, stay for the afterparty",
+    sampleDate: "22 · 01 · 2027",
+    sampleVenue: "Soho House Courtyard, Mumbai",
+    subtitle: "Swiss Kinetic · Marquee & Interactive Schedule",
+    chips: ["Kinetic Marquee", "Rotating Seal", "Magnetic Buttons"],
+    defaultMessage:
+      "No stiff formalities—just pure love, great music, and our favorite people under one roof.",
+    defaultEvents: [
+      { name: "Welcome Sundowner", time: "17:00" },
+      { name: "Vows & Ring Exchange", time: "18:30" },
+      { name: "Dinner & Vinyl Afterparty", time: "21:00" },
+    ],
+  },
+  {
+    id: "aurora-glass",
+    name: "Aurora Glass",
+    themeKey: "auroraGlass",
+    showcaseStyleKey: "themeAuroraGlass",
+    defaultLayout: "glassmorphic",
+    category: "Modern & Trendy",
+    badge: "✨ 2026 Neo-Glass",
+    description: "Drifting aurora mesh gradients, frosted glass cards & iridescent shimmer",
+    crestIcon: "◈",
+    kicker: "UNDER THE AURORA SKY",
+    eyebrow: "A luminous celebration of love",
+    sampleFirstName: "Dev",
+    sampleSecondName: "Ira",
+    tagline: "Step into an ethereal evening of light, music & forever",
+    sampleDate: "05 · 12 · 2026",
+    sampleVenue: "The Oberoi Amarvilas, Agra",
+    subtitle: "Aurora Mesh · Frosted Glassmorphic Cards",
+    chips: ["Drifting Aurora", "Frosted Glass", "Shimmer Borders"],
+    defaultMessage:
+      "Beneath a canopy of stars and soft twilight, join us as we promise forever to one another.",
+    defaultEvents: [
+      { name: "Twilight Cocktails", time: "18:00" },
+      { name: "Starlight Ceremony", time: "19:30" },
+      { name: "Aurora Banquet", time: "21:00" },
+    ],
+  },
+  {
+    id: "scrapbook-polaroid",
+    name: "Scrapbook Polaroid",
+    themeKey: "scrapbookPolaroid",
+    showcaseStyleKey: "themeScrapbookPolaroid",
+    defaultLayout: "polaroid",
+    category: "Modern & Trendy",
+    badge: "📸 Indie Film",
+    description: "Tilted Polaroid frames, masking tape, film-strip gallery & spring physics",
+    crestIcon: "🎞",
+    kicker: "CAPTURED ON 35MM FILM",
+    eyebrow: "Our favorite moments, pinned for you",
+    sampleFirstName: "Rishabh",
+    sampleSecondName: "Kavya",
+    tagline: "A nostalgic scrapbook of our journey to I Do",
+    sampleDate: "11 · 03 · 2027",
+    sampleVenue: "Alila Fort Bishangarh, Jaipur",
+    subtitle: "Analog Scrapbook · Polaroid & Film Strip",
+    chips: ["Spring Polaroids", "35mm Film Strip", "Handwritten Notes"],
+    defaultMessage:
+      "From coffee dates to forever—flip through our favorite snapshots and come make new memories with us.",
+    defaultEvents: [
+      { name: "Picnic Mehndi", time: "13:00" },
+      { name: "Acoustic Sangeet", time: "19:00" },
+      { name: "Golden Hour Pheras", time: "17:00" },
+    ],
+  },
+  {
+    id: "floating-botanicals",
+    name: "Floating Botanicals",
+    themeKey: "floatingBotanicals",
+    showcaseStyleKey: "themeFloatingBotanicals",
+    defaultLayout: "botanical3d",
+    category: "Modern & Trendy",
+    badge: "🌿 Organic Luxe",
+    description: "Terracotta & sage arches, floating botanical line-art & warm linen",
+    crestIcon: "❦",
+    kicker: "ROOTED IN LOVE & NATURE",
+    eyebrow: "An intimate garden gathering",
+    sampleFirstName: "Vivaan",
+    sampleSecondName: "Myra",
+    tagline: "Warm earth, pressed blooms & timeless vows",
+    sampleDate: "18 · 02 · 2027",
+    sampleVenue: "Suryagarh Courtyard, Jaisalmer",
+    subtitle: "Terracotta & Sage · Arched Botanical Frames",
+    chips: ["Arch Portals", "Floating Petals", "SVG Line Art"],
+    defaultMessage:
+      "Surrounded by warm sandstone, olive branches, and our dearest friends, we invite you to witness our union.",
+    defaultEvents: [
+      { name: "Courtyard Haldi", time: "11:00" },
+      { name: "Sunset Varmala", time: "17:30" },
+      { name: "Candlelight Feast", time: "20:00" },
+    ],
+  },
+  {
+    id: "midnight-afterparty",
+    name: "Midnight Afterparty",
+    themeKey: "midnightAfterparty",
+    showcaseStyleKey: "themeMidnightAfterparty",
+    defaultLayout: "neonoir",
+    category: "Modern & Trendy",
+    badge: "🥂 Cocktail Glam",
+    description: "Obsidian noir, liquid champagne gold, spotlight sweep & equalizer bars",
+    crestIcon: "✦",
+    kicker: "BLACK TIE · COCKTAILS & VOWS",
+    eyebrow: "After dark celebration",
+    sampleFirstName: "Zoravar",
+    sampleSecondName: "Shanaya",
+    tagline: "Champagne towers, velvet nights & endless dancing",
+    sampleDate: "27 · 12 · 2026",
+    sampleVenue: "St. Regis Astor Ballroom, Mumbai",
+    subtitle: "Neo-Noir · Spotlight Sweep & Liquid Gold",
+    chips: ["Spotlight Sweep", "Curtain Reveal", "Equalizer Vibe"],
+    defaultMessage:
+      "Dress in your finest black-tie glam and raise a glass with us as we celebrate love until the early hours.",
+    defaultEvents: [
+      { name: "Velvet Red Carpet", time: "19:30" },
+      { name: "Midnight Vows & Toast", time: "21:00" },
+      { name: "DJ Afterparty", time: "22:30" },
+    ],
+  },
   {
     id: "south-indian-temple",
     name: "South Indian Temple",
@@ -313,6 +488,12 @@ const LEGACY_AND_NEW_THEME_MAP: Record<string, string> = {
   destinationweddinggoa: "destinationGoa",
   destinationgoa: "destinationGoa",
   bollywoodluxury: "bollywoodLuxury",
+  watercolorromance: "watercolorRomance",
+  kineticeditorial: "kineticEditorial",
+  auroraglass: "auroraGlass",
+  scrapbookpolaroid: "scrapbookPolaroid",
+  floatingbotanicals: "floatingBotanicals",
+  midnightafterparty: "midnightAfterparty",
   funbright: "funBright",
   midnightluxe: "midnightLuxe",
   minimaljoy: "minimalJoy",
