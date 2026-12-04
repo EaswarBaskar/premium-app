@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,7 +42,11 @@ import HeartLoader from "@/components/HeartLoader";
 import WizardLivePreview from "@/components/WizardLivePreview";
 import EditableSlot from "@/components/editor/EditableSlot";
 import InlineEditableText from "@/components/editor/InlineEditableText";
-import type { TemplateEditorProps } from "@/components/editor/types";
+import EditorTopBar from "@/components/editor/EditorTopBar";
+import FieldPopover from "@/components/editor/FieldPopover";
+import PublishModal from "@/components/editor/PublishModal";
+import { getNextGuidedField } from "@/components/editor/capabilities";
+import type { EditableField, TemplateEditorProps } from "@/components/editor/types";
 import PhotoFrameAdjuster, { getFrameShapeForLayout } from "@/components/PhotoFrameAdjuster";
 import { compressImageForUpload } from "@/lib/compress-image";
 import {
@@ -384,6 +388,53 @@ function getInitialPendingData(): { form?: FormData; template?: string; step?: n
   }
 }
 
+const POPOVER_FIELDS = new Set<EditableField>(["datetime", "venue", "events", "photos"]);
+
+function mapFormKeyToEditableField(key: string): EditableField | null {
+  switch (key) {
+    case "firstName":
+    case "secondName":
+    case "age":
+      return "names";
+    case "date":
+    case "time":
+      return "datetime";
+    case "venue":
+    case "address":
+    case "maps":
+      return "venue";
+    case "message":
+      return "message";
+    case "events":
+      return "events";
+    case "coverPhotoUrl":
+    case "galleryUrls":
+      return "photos";
+    default:
+      return null;
+  }
+}
+
+function isEditorFieldFilled(field: EditableField, values: FormData): boolean {
+  switch (field) {
+    case "names": {
+      const hasFirst = Boolean(values.firstName.trim());
+      if (!hasFirst) return false;
+      return values.eventType === "Birthday" || Boolean(values.secondName.trim());
+    }
+    case "datetime":
+      return Boolean(values.date.trim() && values.time.trim());
+    case "venue":
+      return Boolean(values.venue.trim());
+    case "message":
+      return Boolean(values.message.trim());
+    case "events":
+      return values.events.length > 0;
+    case "photos":
+      return Boolean(values.coverPhotoUrl.trim() || values.galleryUrls.length > 0);
+  }
+}
+
 export default function Home() {
   const router = useRouter();
   const [showWizard, setShowWizard] = useState(false);
@@ -408,6 +459,12 @@ export default function Home() {
     revokeOnClose?: boolean;
   } | null>(null);
   const [showFullPreview, setShowFullPreview] = useState(false);
+  const [editorViewMode, setEditorViewMode] = useState<"canvas" | "form">("canvas");
+  const [activeField, setActiveField] = useState<EditableField | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [completedFields, setCompletedFields] = useState<Set<EditableField>>(() => new Set());
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const canvasStageRef = useRef<HTMLDivElement | null>(null);
   const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -497,6 +554,11 @@ export default function Home() {
     setTemplate("Elegant Gold");
     setCopied(false);
     setShowFullPreview(false);
+    setEditorViewMode("canvas");
+    setActiveField(null);
+    setAnchorEl(null);
+    setCompletedFields(new Set());
+    setShowPublishModal(false);
     try {
       localStorage.removeItem("invite7-pending-invitation");
     } catch {}
@@ -512,6 +574,9 @@ export default function Home() {
   function closeWizard() {
     const wasPublished = publishedRef.current || published;
     setShowWizard(false);
+    setActiveField(null);
+    setAnchorEl(null);
+    setShowPublishModal(false);
     if (wasPublished) {
       resetWizardForNewInvitation();
     } else {
@@ -520,6 +585,71 @@ export default function Home() {
       } catch {}
     }
   }
+
+  function handleBackToTemplates() {
+    try {
+      localStorage.setItem("invite7-pending-invitation", JSON.stringify({ form, template, step }));
+    } catch {}
+    setShowWizard(false);
+    setActiveField(null);
+    setAnchorEl(null);
+    setShowPublishModal(false);
+    const templatesSection = document.getElementById("templates");
+    templatesSection?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  const handleSelectEditorField = useCallback(
+    (field: EditableField, nextAnchorEl?: HTMLElement | null) => {
+      if (activeField && activeField !== field && isEditorFieldFilled(activeField, form)) {
+        setCompletedFields((prev) => {
+          if (prev.has(activeField)) return prev;
+          const next = new Set(prev);
+          next.add(activeField);
+          return next;
+        });
+      }
+      setActiveField(field);
+      setAnchorEl(nextAnchorEl ?? null);
+    },
+    [activeField, form]
+  );
+
+  const handleEditorUpdateField = useCallback((key: string, value: unknown) => {
+    setPublishError("");
+    setForm((current) => ({ ...current, [key]: value }));
+    const mappedField = mapFormKeyToEditableField(key);
+    if (mappedField) {
+      setCompletedFields((prev) => {
+        if (prev.has(mappedField)) return prev;
+        const next = new Set(prev);
+        next.add(mappedField);
+        return next;
+      });
+    }
+  }, []);
+
+  const handleSelectTopBarStep = useCallback((field: EditableField) => {
+    setActiveField(field);
+    const slotEl = canvasStageRef.current?.querySelector<HTMLElement>(`[data-field="${field}"]`) ?? null;
+    slotEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setAnchorEl(POPOVER_FIELDS.has(field) ? slotEl : null);
+  }, []);
+
+  const guidedField = useMemo(
+    () => getNextGuidedField(form.layoutType, form, completedFields),
+    [form, completedFields]
+  );
+
+  const editorProps: TemplateEditorProps = useMemo(
+    () => ({
+      activeField,
+      guidedField,
+      values: form,
+      onSelectField: handleSelectEditorField,
+      onUpdateField: handleEditorUpdateField,
+    }),
+    [activeField, guidedField, form, handleSelectEditorField, handleEditorUpdateField]
+  );
 
   useEffect(() => {
     publishedRef.current = published;
@@ -859,6 +989,7 @@ export default function Home() {
         return;
       }
       setPublishError("");
+      setShowPublishModal(false);
       setPublishedSlug(result.slug);
       setPublished(true);
       try {
@@ -986,16 +1117,16 @@ export default function Home() {
           </div>
           <div className={styles.trust}>
             <div className={styles.avatarStack} aria-hidden="true">
-              <span className={styles.avatarPill} style={{ background: "#783b2e" }}>AP</span>
-              <span className={styles.avatarPill} style={{ background: "#35483d" }}>RK</span>
-              <span className={styles.avatarPill} style={{ background: "#b4945b" }}>MK</span>
-              <span className={styles.avatarPill} style={{ background: "#263238" }}>SR</span>
+              <span className={styles.avatarPill} style={{ background: "#783b2e" }}>11+</span>
+              <span className={styles.avatarPill} style={{ background: "#35483d" }}>RSVP</span>
+              <span className={styles.avatarPill} style={{ background: "#b4945b" }}>UPI</span>
+              <span className={styles.avatarPill} style={{ background: "#263238" }}>3D</span>
             </div>
             <div className={styles.trustInfo}>
-              <div className={styles.ratingStars} aria-label="5 out of 5 stars">
-                ★★★★★ <strong>4.9 / 5</strong>
+              <div className={styles.ratingStars}>
+                ✦ <strong>Free to start · Ready in minutes</strong>
               </div>
-              <small>Over 10,000+ celebrations created with feeling</small>
+              <small>11+ bespoke layouts, live RSVP tracking &amp; zero-fee Shagun UPI</small>
             </div>
           </div>
         </div>
@@ -1283,58 +1414,58 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Real Couple Testimonials & Reviews */}
-      <section className={`${styles.testimonialsSection} ${styles.scrollReveal}`} aria-label="Couple Testimonials">
+      {/* Platform Highlights */}
+      <section className={`${styles.testimonialsSection} ${styles.scrollReveal}`} aria-label="Platform Highlights">
         <div className={styles.centerHeading}>
           <div className={styles.kicker}>
-            <Sparkles size={14} aria-hidden="true" /> CELEBRATED WITH TRAXVA
+            <Sparkles size={14} aria-hidden="true" /> CRAFTED FOR REAL CELEBRATIONS
           </div>
-          <h2>Love stories, <em>real voices.</em></h2>
-          <p>Over 10,000 celebrations crafted with feeling across India and worldwide.</p>
+          <h2>Every detail, <em>thoughtfully built.</em></h2>
+          <p>Designed for Indian &amp; global celebrations with interactive stationery, live RSVPs, and direct gifting.</p>
         </div>
 
         <div className={styles.testimonialsGrid}>
           <div className={styles.testimonialCard}>
-            <div className={styles.testimonialStars} aria-hidden="true">★★★★★</div>
+            <div className={styles.testimonialStars} aria-hidden="true">✦ ✦ ✦</div>
             <p>
-              “Our guests couldn’t stop talking about the wax seal opening and background Shehnai. Collecting 350+ RSVPs
-              directly via WhatsApp saved our families weeks of phone calls!”
+              Open with an animated wax-seal envelope, pair with curated Shehnai, Strings, or Piano audio, and choose
+              from 11+ architectural layouts from Classic Stationery to Rajwadi Farman.
             </p>
             <div className={styles.testimonialAuthor}>
-              <div className={styles.authorAvatar} aria-hidden="true">AD</div>
+              <div className={styles.authorAvatar} aria-hidden="true">01</div>
               <div>
-                <strong>Aarav &amp; Diya</strong>
-                <span>Jaipur Palace Wedding · 350 Guests</span>
+                <strong>11+ Bespoke Layouts</strong>
+                <span>Stationery, Editorial &amp; Cultural Themes</span>
               </div>
             </div>
           </div>
 
           <div className={styles.testimonialCard}>
-            <div className={styles.testimonialStars} aria-hidden="true">★★★★★</div>
+            <div className={styles.testimonialStars} aria-hidden="true">✦ ✦ ✦</div>
             <p>
-              “The digital Shagun UPI QR code made gifting effortless for our friends flying in from the US and UK.
-              Elegant, seamless, and completely commission-free.”
+              Accept digital Shagun directly to your UPI ID or link your gift registry right inside the invitation —
+              direct bank-to-bank with zero platform commission.
             </p>
             <div className={styles.testimonialAuthor}>
-              <div className={styles.authorAvatar} aria-hidden="true">RK</div>
+              <div className={styles.authorAvatar} aria-hidden="true">02</div>
               <div>
-                <strong>Rohan &amp; Kavya</strong>
-                <span>Goa Beach Wedding · 210 Guests</span>
+                <strong>Direct Shagun UPI</strong>
+                <span>Zero Platform Fee · Instant Transfer</span>
               </div>
             </div>
           </div>
 
           <div className={styles.testimonialCard}>
-            <div className={styles.testimonialStars} aria-hidden="true">★★★★★</div>
+            <div className={styles.testimonialStars} aria-hidden="true">✦ ✦ ✦</div>
             <p>
-              “The Haute Couture editorial layout was stunning on mobile. Everyone thought we hired a bespoke Parisian
-              design studio. Truly unforgettable.”
+              Track guest responses, party sizes, and meal preferences in real time from your Host Dashboard, with
+              one-click CSV export and WhatsApp message sharing.
             </p>
             <div className={styles.testimonialAuthor}>
-              <div className={styles.authorAvatar} aria-hidden="true">MK</div>
+              <div className={styles.authorAvatar} aria-hidden="true">03</div>
               <div>
-                <strong>Meera &amp; Kabir</strong>
-                <span>Mumbai Sangeet &amp; Reception · 480 Guests</span>
+                <strong>Live RSVP &amp; Host Board</strong>
+                <span>Real-Time Counts &amp; Guest Management</span>
               </div>
             </div>
           </div>
@@ -1459,7 +1590,7 @@ export default function Home() {
             <p>For all the meaningful moments worth gathering for.</p>
             <div className={styles.footerSocial}>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent("Hi TRAXVA team, I need help with my digital invitation.")}`}
+                href={`https://wa.me/${(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "")}?text=${encodeURIComponent("Hi TRAXVA team, I need help with my digital invitation.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Connect via WhatsApp Support"
@@ -1511,7 +1642,9 @@ export default function Home() {
                 </Link>
               </li>
               <li>
-                <a href="mailto:support@traxva.in">support@traxva.in</a>
+                <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@traxva.in"}`}>
+                  {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@traxva.in"}
+                </a>
               </li>
             </ul>
           </div>
@@ -1549,7 +1682,97 @@ export default function Home() {
 
       {/* Creation Wizard Overlay */}
       {showWizard && (
-        <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="wizard-modal-title">
+        <div
+          className={styles.overlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={!published && editorViewMode === "form" ? "wizard-modal-title" : undefined}
+          aria-label={!published && editorViewMode === "canvas" ? "Invitation Canvas Editor" : undefined}
+        >
+          {!published && editorViewMode === "canvas" ? (
+            <div
+              data-lenis-prevent="true"
+              style={{
+                width: "100%",
+                height: "100%",
+                overflowY: "auto",
+                background: "#f4f1ea",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <EditorTopBar
+                layoutType={form.layoutType}
+                activeField={activeField}
+                guidedField={guidedField}
+                completedFields={completedFields}
+                viewMode={editorViewMode}
+                onBackToTemplates={handleBackToTemplates}
+                onSelectStep={handleSelectTopBarStep}
+                onToggleViewMode={() => {
+                  setActiveField(null);
+                  setAnchorEl(null);
+                  setEditorViewMode("form");
+                }}
+                onPublishClick={() => setShowPublishModal(true)}
+              />
+
+              <div
+                ref={canvasStageRef}
+                onClick={() => {
+                  setActiveField(null);
+                  setAnchorEl(null);
+                }}
+                style={{
+                  flex: "1 1 auto",
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  padding: isClassicArchitecture ? "32px 16px 64px" : "0",
+                }}
+              >
+                {isClassicArchitecture ? (
+                  <div style={{ width: "min(460px, 100%)", margin: "auto" }}>
+                    <InvitationMock form={form} editor={editorProps} />
+                  </div>
+                ) : (
+                  <div style={{ width: "100%" }}>
+                    <WizardLivePreview
+                      invite={livePreviewInvite}
+                      mode="canvas"
+                      editor={editorProps}
+                      onOpenFullPreview={() => setShowFullPreview(true)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <FieldPopover
+                activeField={activeField}
+                anchorEl={anchorEl}
+                values={form}
+                onUpdateField={handleEditorUpdateField}
+                onClose={() => {
+                  setActiveField(null);
+                  setAnchorEl(null);
+                }}
+                onUploadPhoto={(file, target) => uploadPhoto(file, target)}
+                uploadingPhoto={isUploadingPhoto}
+              />
+
+              <PublishModal
+                open={showPublishModal}
+                form={form}
+                publishing={isPublishing}
+                publishError={publishError}
+                curatedMusic={CURATED_MUSIC}
+                onUpdateField={(key, val) => handleEditorUpdateField(key, val)}
+                onClose={() => setShowPublishModal(false)}
+                onPublish={publish}
+              />
+            </div>
+          ) : (
           <div className={styles.wizard} data-lenis-prevent="true">
             <button
               type="button"
@@ -1723,12 +1946,33 @@ export default function Home() {
                       Let&apos;s make it <em>yours.</em>
                     </h2>
                   </div>
-                  <div className={styles.progressSteps} aria-label={`Step ${step} of 4`}>
-                    {[1, 2, 3, 4].map((number) => (
-                      <span key={number} className={step >= number ? styles.currentStep : ""}>
-                        {number}
-                      </span>
-                    ))}
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditorViewMode("canvas")}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "7px 14px",
+                        borderRadius: "9999px",
+                        border: "1px solid #d5cec2",
+                        background: "#ffffff",
+                        color: "#171615",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Canvas View
+                    </button>
+                    <div className={styles.progressSteps} aria-label={`Step ${step} of 4`}>
+                      {[1, 2, 3, 4].map((number) => (
+                        <span key={number} className={step >= number ? styles.currentStep : ""}>
+                          {number}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -2536,6 +2780,7 @@ export default function Home() {
               </>
             )}
           </div>
+          )}
         </div>
       )}
 
