@@ -37,9 +37,12 @@ export default function KineticEditorialLayout({
     invite.events && invite.events.length > 0
       ? invite.events
       : [
-          { name: "Welcome Sundowner", date: invite.date, time: "17:00", venue: invite.venue },
-          { name: "Vows & Ring Exchange", date: invite.date, time: invite.time || "19:00", venue: invite.venue },
-          { name: "Dinner & Afterparty", date: invite.date, time: "21:00", venue: invite.venue },
+          {
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
+            date: invite.date,
+            time: invite.time || "19:00",
+            venue: invite.venue,
+          },
         ];
 
   const marqueeText = `${displayName.toUpperCase()} · ${dateLabel(invite.date).toUpperCase()} · ${(

@@ -44,9 +44,12 @@ export default function ScrapbookPolaroidLayout({
     invite.events && invite.events.length > 0
       ? invite.events
       : [
-          { name: "Picnic Mehndi", date: invite.date, time: "13:00", venue: invite.venue },
-          { name: "Acoustic Sangeet", date: invite.date, time: "19:00", venue: invite.venue },
-          { name: "Golden Hour Pheras", date: invite.date, time: invite.time || "17:00", venue: invite.venue },
+          {
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
+            date: invite.date,
+            time: invite.time || "19:00",
+            venue: invite.venue,
+          },
         ];
 
   return (
@@ -112,7 +115,7 @@ export default function ScrapbookPolaroidLayout({
 
         {/* 35mm Film Strip */}
         <div className={styles.filmStrip}>
-          {filmPhotos.slice(0, 3).map((url, idx) => (
+          {filmPhotos.map((url, idx) => (
             <motion.div
               key={`${url}-${idx}`}
               className={styles.filmFrame}

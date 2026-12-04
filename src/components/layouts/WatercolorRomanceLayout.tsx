@@ -65,22 +65,10 @@ export default function WatercolorRomanceLayout({
       ? invite.events
       : [
           {
-            name: "Haldi & Floral Morning",
-            date: invite.date,
-            time: "10:30",
-            venue: invite.venue || "Garden Courtyard",
-          },
-          {
-            name: "Wedding Ceremony",
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
             date: invite.date,
             time: invite.time || "17:00",
-            venue: invite.venue || "Main Pavilion",
-          },
-          {
-            name: "Grand Reception",
-            date: invite.date,
-            time: "20:00",
-            venue: invite.venue || "Royal Ballroom",
+            venue: invite.venue,
           },
         ];
 
@@ -348,7 +336,7 @@ export default function WatercolorRomanceLayout({
         </div>
 
         <div className={styles.bentoGrid}>
-          {events.slice(0, 3).map((ev, idx) => (
+          {events.map((ev, idx) => (
             <React.Fragment key={`${ev.name}-${idx}`}>
               <motion.div
                 className={styles.bentoPhotoCard}
@@ -394,7 +382,7 @@ export default function WatercolorRomanceLayout({
             <span>Forever Begins</span>
           </div>
 
-          {photos.slice(0, 4).map((url, idx) => (
+          {photos.map((url, idx) => (
             <motion.div
               key={`${url}-${idx}`}
               className={styles.galleryTile}

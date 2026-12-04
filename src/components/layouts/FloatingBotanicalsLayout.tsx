@@ -37,9 +37,12 @@ export default function FloatingBotanicalsLayout({
     invite.events && invite.events.length > 0
       ? invite.events
       : [
-          { name: "Courtyard Haldi", date: invite.date, time: "11:00", venue: invite.venue },
-          { name: "Sunset Varmala", date: invite.date, time: invite.time || "17:30", venue: invite.venue },
-          { name: "Candlelight Feast", date: invite.date, time: "20:00", venue: invite.venue },
+          {
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
+            date: invite.date,
+            time: invite.time || "17:30",
+            venue: invite.venue,
+          },
         ];
 
   return (

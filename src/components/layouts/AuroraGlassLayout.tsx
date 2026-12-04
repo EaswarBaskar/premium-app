@@ -37,9 +37,12 @@ export default function AuroraGlassLayout({
     invite.events && invite.events.length > 0
       ? invite.events
       : [
-          { name: "Twilight Cocktails", date: invite.date, time: "18:00", venue: invite.venue },
-          { name: "Starlight Ceremony", date: invite.date, time: invite.time || "19:30", venue: invite.venue },
-          { name: "Aurora Banquet", date: invite.date, time: "21:00", venue: invite.venue },
+          {
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
+            date: invite.date,
+            time: invite.time || "19:30",
+            venue: invite.venue,
+          },
         ];
 
   return (

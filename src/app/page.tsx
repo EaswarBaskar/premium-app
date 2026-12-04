@@ -40,6 +40,7 @@ import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
 import WizardLivePreview from "@/components/WizardLivePreview";
+import PhotoFrameAdjuster, { getFrameShapeForLayout } from "@/components/PhotoFrameAdjuster";
 import { compressImageForUpload } from "@/lib/compress-image";
 import {
   BIRTHDAY_TEMPLATES,
@@ -294,12 +295,19 @@ export default function Home() {
   const [template, setTemplate] = useState("Elegant Gold");
   const plan = "starter";
   const [published, setPublished] = useState(false);
+  const publishedRef = useRef(false);
   const [publishedSlug, setPublishedSlug] = useState("");
   const [copied, setCopied] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [adjusterTarget, setAdjusterTarget] = useState<{
+    imageSrc: string;
+    slot: "cover" | "gallery";
+    galleryIndex?: number;
+    revokeOnClose?: boolean;
+  } | null>(null);
   const [showFullPreview, setShowFullPreview] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -380,12 +388,43 @@ export default function Home() {
     audio.onended = () => setPreviewPlaying(null);
   }
 
-  function closeWizard() {
-    setShowWizard(false);
+  function resetWizardForNewInvitation() {
+    publishedRef.current = false;
+    setPublished(false);
+    setPublishedSlug("");
+    setStep(1);
+    setPublishError("");
+    setForm(initialForm);
+    setTemplate("Elegant Gold");
+    setCopied(false);
+    setShowFullPreview(false);
     try {
       localStorage.removeItem("invite7-pending-invitation");
     } catch {}
   }
+
+  function openWizard() {
+    if (publishedRef.current || published) {
+      resetWizardForNewInvitation();
+    }
+    setShowWizard(true);
+  }
+
+  function closeWizard() {
+    const wasPublished = publishedRef.current || published;
+    setShowWizard(false);
+    if (wasPublished) {
+      resetWizardForNewInvitation();
+    } else {
+      try {
+        localStorage.removeItem("invite7-pending-invitation");
+      } catch {}
+    }
+  }
+
+  useEffect(() => {
+    publishedRef.current = published;
+  }, [published]);
 
   useEffect(() => {
     if (!showWizard || published) return;
@@ -608,7 +647,7 @@ export default function Home() {
     return true;
   }
 
-  async function uploadPhoto(file: File) {
+  async function uploadPhoto(file: File, slot: "cover" | "gallery" = "cover", galleryIndex?: number) {
     setIsUploadingPhoto(true);
     try {
       const compressedFile = await compressImageForUpload(file);
@@ -620,16 +659,41 @@ export default function Home() {
         setPublishError(result.error || "Could not upload the photo.");
         return;
       }
-      setForm((current) => ({
-        ...current,
-        coverPhotoUrl: result.url,
-        galleryUrls: [...current.galleryUrls, result.url],
-      }));
+      setForm((current) => {
+        if (slot === "cover") {
+          return {
+            ...current,
+            coverPhotoUrl: result.url,
+          };
+        }
+        const nextGallery = [...current.galleryUrls];
+        if (typeof galleryIndex === "number" && galleryIndex >= 0 && galleryIndex < nextGallery.length) {
+          nextGallery[galleryIndex] = result.url;
+        } else {
+          nextGallery.push(result.url);
+        }
+        return {
+          ...current,
+          galleryUrls: nextGallery,
+        };
+      });
     } catch {
       setPublishError("Could not upload the photo.");
     } finally {
       setIsUploadingPhoto(false);
     }
+  }
+
+  function openPhotoAdjusterFromFile(file: File, slot: "cover" | "gallery", galleryIndex?: number) {
+    const objectUrl = URL.createObjectURL(file);
+    setAdjusterTarget({ imageSrc: objectUrl, slot, galleryIndex, revokeOnClose: true });
+  }
+
+  function closePhotoAdjuster() {
+    if (adjusterTarget?.revokeOnClose) {
+      URL.revokeObjectURL(adjusterTarget.imageSrc);
+    }
+    setAdjusterTarget(null);
   }
 
   const templates =
@@ -767,7 +831,7 @@ export default function Home() {
               className={styles.mobileCtaBtn}
               onClick={() => {
                 setMobileMenu(false);
-                setShowWizard(true);
+                openWizard();
               }}
             >
               Create invitation <ArrowRight size={15} />
@@ -783,7 +847,7 @@ export default function Home() {
           >
             {isLoggedIn ? "Dashboard" : "Log in"}
           </button>
-          <button type="button" className={styles.smallCta} onClick={() => setShowWizard(true)}>
+          <button type="button" className={styles.smallCta} onClick={openWizard}>
             Create invitation <ArrowRight size={15} />
           </button>
         </div>
@@ -811,7 +875,7 @@ export default function Home() {
             Create an exquisite digital invitation in minutes. Share one beautiful link with everyone who matters.
           </p>
           <div className={styles.heroButtons}>
-            <button type="button" className={styles.primaryCta} onClick={() => setShowWizard(true)}>
+            <button type="button" className={styles.primaryCta} onClick={openWizard}>
               Create your invitation <ArrowRight size={17} />
             </button>
             <a className={styles.watchLink} href="#templates">
@@ -931,9 +995,9 @@ export default function Home() {
       <LuxuryTemplateShowcase
         onSelectTemplate={(name) => {
           selectTemplate(name, true);
-          setShowWizard(true);
+          openWizard();
         }}
-        onOpenWizard={() => setShowWizard(true)}
+        onOpenWizard={openWizard}
       />
 
       {/* Smart Guest List Creation */}
@@ -1204,7 +1268,7 @@ export default function Home() {
                 <Check size={14} /> 3-day validity
               </li>
             </ul>
-            <button type="button" onClick={() => setShowWizard(true)}>
+            <button type="button" onClick={openWizard}>
               Start creating <ArrowRight size={15} />
             </button>
           </div>
@@ -1336,7 +1400,7 @@ export default function Home() {
               <li>
                 <button
                   type="button"
-                  onClick={() => setShowWizard(true)}
+                  onClick={openWizard}
                   className={styles.footerTextBtn}
                 >
                   Create Invitation
@@ -1534,14 +1598,22 @@ export default function Home() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  className={styles.secondaryCta}
-                  onClick={closeWizard}
-                  style={{ marginTop: "24px" }}
-                >
-                  Back to TRAXVA
-                </button>
+                <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginTop: "24px" }}>
+                  <button
+                    type="button"
+                    className={styles.primaryCta}
+                    onClick={resetWizardForNewInvitation}
+                  >
+                    + Create Another Invitation
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryCta}
+                    onClick={closeWizard}
+                  >
+                    Back to TRAXVA
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -2069,27 +2141,47 @@ export default function Home() {
                           )}
                         </div>
 
-                        {/* Dedicated Cover Photo Box in Form Column */}
+                        {/* Dedicated Cover & Gallery Photo Box in Form Column */}
                         <div className={styles.reviewPhotoBox}>
                           <div className={styles.reviewPhotoHeader}>
                             <div>
                               <strong>Celebration Cover Photo</strong>
                               <small>
-                                {form.coverPhotoUrl ? "Personalized backdrop photo attached" : "Add an optional high-resolution couple or venue photo"}
+                                {form.coverPhotoUrl
+                                  ? "Personalized photo attached · Adjust crop inside frame"
+                                  : "Add a couple or venue photo and position it inside the template frame"}
                               </small>
                             </div>
-                            <label className={styles.reviewUploadBtn}>
-                              {isUploadingPhoto ? "Uploading..." : form.coverPhotoUrl ? "Change Photo" : "+ Add Photo"}
-                              <input
-                                type="file"
-                                accept="image/*"
-                                style={{ display: "none" }}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) uploadPhoto(f);
-                                }}
-                              />
-                            </label>
+                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                              {form.coverPhotoUrl && (
+                                <button
+                                  type="button"
+                                  className={styles.reviewUploadBtn}
+                                  onClick={() =>
+                                    setAdjusterTarget({
+                                      imageSrc: form.coverPhotoUrl,
+                                      slot: "cover",
+                                      revokeOnClose: false,
+                                    })
+                                  }
+                                >
+                                  Adjust in Frame
+                                </button>
+                              )}
+                              <label className={styles.reviewUploadBtn}>
+                                {isUploadingPhoto ? "Uploading..." : form.coverPhotoUrl ? "Change Photo" : "+ Add Photo"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: "none" }}
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) openPhotoAdjusterFromFile(f, "cover");
+                                    e.target.value = "";
+                                  }}
+                                />
+                              </label>
+                            </div>
                           </div>
                           {form.coverPhotoUrl && (
                             <div className={styles.reviewPhotoThumb}>
@@ -2098,6 +2190,115 @@ export default function Home() {
                               <span>Backdrop photo attached ✓</span>
                             </div>
                           )}
+
+                          {/* Gallery Slots for multi-photo templates (Watercolor, Polaroid, etc.) */}
+                          <div
+                            style={{
+                              marginTop: "14px",
+                              paddingTop: "14px",
+                              borderTop: "1px dashed rgba(180, 148, 91, 0.35)",
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+                              <div>
+                                <strong style={{ fontSize: "13px", display: "block" }}>
+                                  Story &amp; Gallery Photos ({form.galleryUrls.length}/4)
+                                </strong>
+                                <small style={{ fontSize: "11px", color: "#76695b" }}>
+                                  {(form.layoutType || "").toLowerCase() === "watercolor"
+                                    ? "Used for Bride/Groom portraits, Love Story & Moments gallery"
+                                    : (form.layoutType || "").toLowerCase() === "polaroid"
+                                    ? "Used for the 35mm film-strip Polaroid roll"
+                                    : "Optional extra photos for gallery & story sections"}
+                                </small>
+                              </div>
+                              {form.galleryUrls.length < 4 && (
+                                <label className={styles.reviewUploadBtn}>
+                                  + Add Gallery Photo
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    style={{ display: "none" }}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) openPhotoAdjusterFromFile(f, "gallery");
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                </label>
+                              )}
+                            </div>
+
+                            {form.galleryUrls.length > 0 && (
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "10px" }}>
+                                {form.galleryUrls.map((url, idx) => (
+                                  <div
+                                    key={`${url}-${idx}`}
+                                    style={{
+                                      border: "1px solid rgba(180, 148, 91, 0.35)",
+                                      borderRadius: "10px",
+                                      padding: "6px",
+                                      background: "#fff",
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      gap: "6px",
+                                    }}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={url}
+                                      alt={`Gallery ${idx + 1}`}
+                                      style={{ width: "100%", height: "72px", objectFit: "cover", borderRadius: "6px" }}
+                                    />
+                                    <div style={{ display: "flex", justifyContent: "space-between", gap: "4px" }}>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setAdjusterTarget({
+                                            imageSrc: url,
+                                            slot: "gallery",
+                                            galleryIndex: idx,
+                                            revokeOnClose: false,
+                                          })
+                                        }
+                                        style={{
+                                          flex: 1,
+                                          fontSize: "10px",
+                                          padding: "4px",
+                                          borderRadius: "6px",
+                                          border: "1px solid #d7cbb8",
+                                          background: "#faf6ee",
+                                          cursor: "pointer",
+                                        }}
+                                      >
+                                        Adjust
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setForm((cur) => ({
+                                            ...cur,
+                                            galleryUrls: cur.galleryUrls.filter((_, i) => i !== idx),
+                                          }))
+                                        }
+                                        style={{
+                                          fontSize: "10px",
+                                          padding: "4px 6px",
+                                          borderRadius: "6px",
+                                          border: "1px solid #e6c6c1",
+                                          background: "#fff5f4",
+                                          color: "#a84438",
+                                          cursor: "pointer",
+                                        }}
+                                      >
+                                        ✕
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         {/* Quick Navigation Adjustments */}
@@ -2276,6 +2477,24 @@ export default function Home() {
             "Your celebration is almost live...",
           ]}
           subtext="Crafting your bespoke invitation"
+        />
+      )}
+      {adjusterTarget && (
+        <PhotoFrameAdjuster
+          imageSrc={adjusterTarget.imageSrc}
+          frameShape={getFrameShapeForLayout(form.layoutType, adjusterTarget.slot)}
+          title={
+            adjusterTarget.slot === "cover"
+              ? "Adjust Cover Photo in Template Frame"
+              : `Adjust Gallery Photo #${(adjusterTarget.galleryIndex ?? form.galleryUrls.length) + 1}`
+          }
+          isSaving={isUploadingPhoto}
+          onCancel={closePhotoAdjuster}
+          onApply={async (croppedFile) => {
+            const { slot, galleryIndex } = adjusterTarget;
+            closePhotoAdjuster();
+            await uploadPhoto(croppedFile, slot, galleryIndex);
+          }}
         />
       )}
       {isUploadingPhoto && (

@@ -37,9 +37,12 @@ export default function MidnightAfterpartyLayout({
     invite.events && invite.events.length > 0
       ? invite.events
       : [
-          { name: "Velvet Red Carpet", date: invite.date, time: "19:30", venue: invite.venue },
-          { name: "Midnight Vows & Toast", date: invite.date, time: invite.time || "21:00", venue: invite.venue },
-          { name: "DJ Afterparty", date: invite.date, time: "22:30", venue: invite.venue },
+          {
+            name: invite.eventType ? `${invite.eventType} Celebration` : "Main Celebration",
+            date: invite.date,
+            time: invite.time || "21:00",
+            venue: invite.venue,
+          },
         ];
 
   return (
