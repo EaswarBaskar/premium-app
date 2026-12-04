@@ -1,0 +1,162 @@
+.slot {
+  position: relative;
+  min-height: 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  outline: 1.5px dashed rgba(210, 157, 82, 0.58);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 0 0 2px rgba(23, 22, 21, 0.16);
+  transition:
+    box-shadow 0.2s ease,
+    outline-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.slot:hover,
+.slot:focus-visible {
+  outline: 2px dashed #d29d52;
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.88),
+    0 0 0 4px rgba(23, 22, 21, 0.52);
+  background-color: rgba(210, 157, 82, 0.06);
+}
+
+.slot[data-guided="true"]:not([data-active="true"]) {
+  outline: 2px dashed #d29d52;
+  outline-offset: 5px;
+  animation: editorSlotPulse 2.1s ease-in-out infinite;
+}
+
+.slot[data-active="true"] {
+  outline: 2px solid #d29d52;
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.95),
+    0 0 0 5px rgba(23, 22, 21, 0.78),
+    0 10px 26px rgba(23, 22, 21, 0.18);
+  background-color: rgba(210, 157, 82, 0.08);
+  animation: none;
+}
+
+@keyframes editorSlotPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.92),
+      0 0 0 4px rgba(167, 85, 63, 0.72),
+      0 0 14px rgba(210, 157, 82, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(255, 255, 255, 0.98),
+      0 0 0 6px rgba(210, 157, 82, 0.94),
+      0 0 24px rgba(210, 157, 82, 0.45);
+  }
+}
+
+.badge {
+  position: absolute;
+  top: -12px;
+  right: 8px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(23, 22, 21, 0.92);
+  color: #fffaf2;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.slot:hover .badge,
+.slot:focus-visible .badge,
+.slot[data-guided="true"] .badge,
+.slot[data-active="true"] .badge {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.slot[data-guided="true"]:not([data-active="true"]) .badge {
+  background: linear-gradient(135deg, #a7553f 0%, #c87f47 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.slot[data-active="true"] .badge {
+  background: #171615;
+  color: #f4d284;
+  border-color: rgba(210, 157, 82, 0.85);
+}
+
+.inlineInput,
+.inlineTextarea {
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-transform: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px dashed currentColor;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  outline: none;
+  box-shadow: none;
+  caret-color: currentColor;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.inlineInput:focus,
+.inlineInput:focus-visible,
+.inlineTextarea:focus,
+.inlineTextarea:focus-visible {
+  outline: none;
+  border-bottom-color: #d29d52;
+  border-bottom-style: solid;
+  background: rgba(210, 157, 82, 0.12);
+}
+
+.inlineInput::placeholder,
+.inlineTextarea::placeholder {
+  color: currentColor;
+  opacity: 0.45;
+}
+
+.inlineTextarea {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  min-height: 1.4em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot[data-guided="true"]:not([data-active="true"]) {
+    animation: none;
+  }
+}
