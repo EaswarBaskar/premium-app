@@ -41,6 +41,11 @@
   animation: none;
 }
 
+.slot a,
+.slot button {
+  pointer-events: none;
+}
+
 @keyframes editorSlotPulse {
   0%,
   100% {
@@ -110,6 +115,7 @@
 .inlineTextarea {
   font: inherit;
   color: inherit;
+  -webkit-text-fill-color: currentColor;
   text-align: inherit;
   letter-spacing: inherit;
   line-height: inherit;
@@ -145,6 +151,7 @@
 .inlineInput::placeholder,
 .inlineTextarea::placeholder {
   color: currentColor;
+  -webkit-text-fill-color: currentColor;
   opacity: 0.45;
 }
 

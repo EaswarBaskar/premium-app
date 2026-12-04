@@ -101,7 +101,7 @@ export default function AuroraGlassLayout({
                 )}
               </p>
             </EditableSlot>
-            <p className={styles.heroCopy} style={{ fontWeight: 600, color: "#ffffff" }}>
+            <div className={styles.heroCopy} style={{ fontWeight: 600, color: "#ffffff" }}>
               <EditableSlot
                 field="datetime"
                 label="Date & Time"
@@ -119,7 +119,7 @@ export default function AuroraGlassLayout({
               >
                 <span>{invite.venue || "Celebration Venue"}</span>
               </EditableSlot>
-            </p>
+            </div>
 
             <div className={styles.actions}>
               {onRsvpClick && (

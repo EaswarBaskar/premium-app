@@ -45,7 +45,7 @@ export function getSupportedFields(layoutType?: string): EditableField[] {
   return [...fields];
 }
 
-function isFieldFilled(field: EditableField, values: Partial<EditorValues>): boolean {
+export function isFieldFilled(field: EditableField, values: Partial<EditorValues>): boolean {
   switch (field) {
     case "names": {
       const hasFirst = Boolean(values.firstName?.trim());

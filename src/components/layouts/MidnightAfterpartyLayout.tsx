@@ -105,7 +105,7 @@ export default function MidnightAfterpartyLayout({
                 )}
               </p>
             </EditableSlot>
-            <p className={styles.noirCopy} style={{ color: "#e8c87d", fontWeight: 600 }}>
+            <div className={styles.noirCopy} style={{ color: "#e8c87d", fontWeight: 600 }}>
               <EditableSlot
                 field="datetime"
                 label="Date & Time"
@@ -123,7 +123,7 @@ export default function MidnightAfterpartyLayout({
               >
                 <span>{invite.venue || "Grand Ballroom"}</span>
               </EditableSlot>
-            </p>
+            </div>
 
             <div className={styles.ctaGroup}>
               {onRsvpClick && (

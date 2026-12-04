@@ -57,6 +57,16 @@ export function EditableSlot({
     editor.onSelectField(field, e.currentTarget);
   };
 
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as Element | null;
+    const interactive = target?.closest("a, button");
+    if (interactive && interactive !== e.currentTarget) {
+      e.preventDefault();
+      e.stopPropagation();
+      editor.onSelectField(field, e.currentTarget);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (isActive || e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") {
@@ -77,6 +87,7 @@ export function EditableSlot({
       tabIndex={isActive ? undefined : 0}
       aria-label={isActive ? undefined : `Edit ${fieldLabel}`}
       onClick={handleClick}
+      onClickCapture={handleClickCapture}
       onKeyDown={handleKeyDown}
     >
       <span className={styles.badge} aria-hidden="true">

@@ -86,7 +86,7 @@ export default function FloatingBotanicalsLayout({
             />
           </motion.h1>
         </EditableSlot>
-        <p className={styles.subtitle}>
+        <div className={styles.subtitle}>
           <EditableSlot
             field="datetime"
             label="Date & Time"
@@ -104,7 +104,7 @@ export default function FloatingBotanicalsLayout({
           >
             <span>{invite.venue || "Garden Courtyard"}</span>
           </EditableSlot>
-        </p>
+        </div>
 
         <EditableSlot field="photos" label="Photos" editor={editor}>
           <motion.div

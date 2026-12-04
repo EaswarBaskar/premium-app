@@ -45,7 +45,7 @@ import InlineEditableText from "@/components/editor/InlineEditableText";
 import EditorTopBar from "@/components/editor/EditorTopBar";
 import FieldPopover from "@/components/editor/FieldPopover";
 import PublishModal from "@/components/editor/PublishModal";
-import { getNextGuidedField } from "@/components/editor/capabilities";
+import { getNextGuidedField, isFieldFilled } from "@/components/editor/capabilities";
 import type { EditableField, TemplateEditorProps } from "@/components/editor/types";
 import PhotoFrameAdjuster, { getFrameShapeForLayout } from "@/components/PhotoFrameAdjuster";
 import { compressImageForUpload } from "@/lib/compress-image";
@@ -415,26 +415,6 @@ function mapFormKeyToEditableField(key: string): EditableField | null {
   }
 }
 
-function isEditorFieldFilled(field: EditableField, values: FormData): boolean {
-  switch (field) {
-    case "names": {
-      const hasFirst = Boolean(values.firstName.trim());
-      if (!hasFirst) return false;
-      return values.eventType === "Birthday" || Boolean(values.secondName.trim());
-    }
-    case "datetime":
-      return Boolean(values.date.trim() && values.time.trim());
-    case "venue":
-      return Boolean(values.venue.trim());
-    case "message":
-      return Boolean(values.message.trim());
-    case "events":
-      return values.events.length > 0;
-    case "photos":
-      return Boolean(values.coverPhotoUrl.trim() || values.galleryUrls.length > 0);
-  }
-}
-
 export default function Home() {
   const router = useRouter();
   const [showWizard, setShowWizard] = useState(false);
@@ -600,7 +580,7 @@ export default function Home() {
 
   const handleSelectEditorField = useCallback(
     (field: EditableField, nextAnchorEl?: HTMLElement | null) => {
-      if (activeField && activeField !== field && isEditorFieldFilled(activeField, form)) {
+      if (activeField && activeField !== field && isFieldFilled(activeField, form)) {
         setCompletedFields((prev) => {
           if (prev.has(activeField)) return prev;
           const next = new Set(prev);
@@ -614,19 +594,29 @@ export default function Home() {
     [activeField, form]
   );
 
-  const handleEditorUpdateField = useCallback((key: string, value: unknown) => {
-    setPublishError("");
-    setForm((current) => ({ ...current, [key]: value }));
-    const mappedField = mapFormKeyToEditableField(key);
-    if (mappedField) {
-      setCompletedFields((prev) => {
-        if (prev.has(mappedField)) return prev;
-        const next = new Set(prev);
-        next.add(mappedField);
-        return next;
-      });
-    }
-  }, []);
+  const handleEditorUpdateField = useCallback(
+    (key: string, value: unknown) => {
+      setPublishError("");
+      const nextForm = { ...form, [key]: value };
+      setForm(nextForm);
+      const mappedField = mapFormKeyToEditableField(key);
+      if (mappedField) {
+        const filled = isFieldFilled(mappedField, nextForm);
+        setCompletedFields((prev) => {
+          const has = prev.has(mappedField);
+          if (filled === has) return prev;
+          const next = new Set(prev);
+          if (filled) {
+            next.add(mappedField);
+          } else {
+            next.delete(mappedField);
+          }
+          return next;
+        });
+      }
+    },
+    [form]
+  );
 
   const handleSelectTopBarStep = useCallback((field: EditableField) => {
     setActiveField(field);
@@ -650,6 +640,16 @@ export default function Home() {
     }),
     [activeField, guidedField, form, handleSelectEditorField, handleEditorUpdateField]
   );
+
+  const escapeGuardRef = useRef({
+    activeField,
+    showPublishModal,
+    showFullPreview,
+  });
+
+  useEffect(() => {
+    escapeGuardRef.current = { activeField, showPublishModal, showFullPreview };
+  }, [activeField, showPublishModal, showFullPreview]);
 
   useEffect(() => {
     publishedRef.current = published;
@@ -689,9 +689,27 @@ export default function Home() {
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    // Keyboard navigation (Escape to close wizard)
+    // Keyboard navigation (Escape to close active overlay or wizard)
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        const {
+          activeField: curField,
+          showPublishModal: curPublish,
+          showFullPreview: curPreview,
+        } = escapeGuardRef.current;
+        if (curPreview) {
+          setShowFullPreview(false);
+          return;
+        }
+        if (curPublish) {
+          setShowPublishModal(false);
+          return;
+        }
+        if (curField) {
+          setActiveField(null);
+          setAnchorEl(null);
+          return;
+        }
         closeWizard();
         setMobileMenu(false);
       }

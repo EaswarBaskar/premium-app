@@ -34,6 +34,7 @@ export function EditableNamesContent({
           alignItems: "baseline",
           justifyContent: "center",
           gap: "8px",
+          WebkitTextFillColor: "currentColor",
         }}
       >
         <InlineEditableText
@@ -61,6 +62,7 @@ export function EditableNamesContent({
         alignItems: "baseline",
         justifyContent: "center",
         gap: "8px",
+        WebkitTextFillColor: "currentColor",
       }}
     >
       <InlineEditableText
@@ -70,7 +72,18 @@ export function EditableNamesContent({
         autoFocus
         style={{ width: "auto", minWidth: "110px", maxWidth: "220px", textAlign: "center" }}
       />
-      <span>&amp;</span>
+      <span
+        style={{
+          fontSize: "inherit",
+          color: "inherit",
+          display: "inline",
+          letterSpacing: "inherit",
+          marginBottom: 0,
+          WebkitTextFillColor: "currentColor",
+        }}
+      >
+        &amp;
+      </span>
       <InlineEditableText
         value={editor.values.secondName}
         placeholder="Partner Name"
