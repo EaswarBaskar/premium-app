@@ -114,32 +114,32 @@ export default function WizardLivePreview({
     dateLabel,
     timeLabel,
     targetDate,
+    editor,
   };
 
   const isCard = mode === "card";
-  const extraEditorProp = editor ? ({ editor } as Record<string, unknown>) : {};
 
   const layoutNode =
     activeLayout === "cinematic" ? (
-      <CinematicMicrositeLayout {...sharedProps} {...extraEditorProp} />
+      <CinematicMicrositeLayout {...sharedProps} />
     ) : activeLayout === "cartoon" ? (
-      <CartoonCaricatureLayout {...sharedProps} {...extraEditorProp} />
+      <CartoonCaricatureLayout {...sharedProps} />
     ) : activeLayout === "royalscroll" ? (
-      <RoyalScrollLayout {...sharedProps} {...extraEditorProp} />
+      <RoyalScrollLayout {...sharedProps} />
     ) : activeLayout === "watercolor" ? (
-      <WatercolorRomanceLayout {...sharedProps} {...extraEditorProp} />
+      <WatercolorRomanceLayout {...sharedProps} />
     ) : activeLayout === "kinetic" ? (
-      <KineticEditorialLayout {...sharedProps} {...extraEditorProp} />
+      <KineticEditorialLayout {...sharedProps} />
     ) : activeLayout === "glassmorphic" ? (
-      <AuroraGlassLayout {...sharedProps} {...extraEditorProp} />
+      <AuroraGlassLayout {...sharedProps} />
     ) : activeLayout === "polaroid" ? (
-      <ScrapbookPolaroidLayout {...sharedProps} {...extraEditorProp} />
+      <ScrapbookPolaroidLayout {...sharedProps} />
     ) : activeLayout === "botanical3d" ? (
-      <FloatingBotanicalsLayout {...sharedProps} {...extraEditorProp} />
+      <FloatingBotanicalsLayout {...sharedProps} />
     ) : activeLayout === "neonoir" ? (
-      <MidnightAfterpartyLayout {...sharedProps} {...extraEditorProp} />
+      <MidnightAfterpartyLayout {...sharedProps} />
     ) : (
-      <MagazineEditorialLayout {...sharedProps} {...extraEditorProp} />
+      <MagazineEditorialLayout {...sharedProps} />
     );
 
   if (mode === "canvas") {

@@ -6,6 +6,10 @@ import { CalendarDays, Gift, Heart, MapPin, MessageCircle } from "lucide-react";
 import styles from "./WatercolorRomanceLayout.module.css";
 import { sanitizeUrl } from "@/lib/sanitize";
 import type { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface WatercolorRomanceLayoutProps {
   invite: Invite;
@@ -16,6 +20,7 @@ export interface WatercolorRomanceLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 const DEFAULT_HERO =
@@ -48,6 +53,7 @@ export default function WatercolorRomanceLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: WatercolorRomanceLayoutProps) {
   const [countdown, setCountdown] = useState(() => computeRemaining(targetDate));
 
@@ -117,22 +123,24 @@ export default function WatercolorRomanceLayout({
 
       {/* Brush-Masked Hero */}
       <section className={styles.heroSection}>
-        <motion.div
-          className={styles.brushFrame}
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <EditableSlot field="photos" label="Photos" editor={editor}>
           <motion.div
-            className={styles.watercolorAura}
-            animate={{ scale: [1, 1.05, 1], rotate: [0, 2, 0] }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <div
-            className={styles.heroImageMask}
-            style={{ backgroundImage: `url(${heroPhoto})` }}
-          />
-        </motion.div>
+            className={styles.brushFrame}
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <motion.div
+              className={styles.watercolorAura}
+              animate={{ scale: [1, 1.05, 1], rotate: [0, 2, 0] }}
+              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <div
+              className={styles.heroImageMask}
+              style={{ backgroundImage: `url(${heroPhoto})` }}
+            />
+          </motion.div>
+        </EditableSlot>
 
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -144,7 +152,15 @@ export default function WatercolorRomanceLayout({
             <span>We Are Getting Married</span>
             <span className={styles.flourishLine} />
           </div>
-          <h1 className={styles.heroScriptTitle}>{displayName}</h1>
+          <EditableSlot field="names" label="Names" editor={editor}>
+            <h1 className={styles.heroScriptTitle}>
+              <EditableNamesContent
+                editor={editor}
+                eventType={invite.eventType}
+                fallback={displayName}
+              />
+            </h1>
+          </EditableSlot>
           <p className={styles.heroSubtitle}>
             {dateLabel(invite.date)} · {invite.venue || "Venue to be announced"}
           </p>
@@ -268,10 +284,22 @@ export default function WatercolorRomanceLayout({
           <span className={styles.sectionScript}>Join Us</span>
           <h2 className={styles.sectionTitle}>RSVP On WhatsApp &amp; Online</h2>
         </div>
-        <p style={{ maxWidth: 520, margin: "0 auto", fontSize: 14, color: "#6f6060", lineHeight: 1.7 }}>
-          {invite.message ||
-            "Your presence is the greatest gift. Kindly confirm your attendance so we can welcome you warmly."}
-        </p>
+        <EditableSlot field="message" label="Message" editor={editor}>
+          <p style={{ maxWidth: 520, margin: "0 auto", fontSize: 14, color: "#6f6060", lineHeight: 1.7 }}>
+            {editor?.activeField === "message" ? (
+              <InlineEditableText
+                multiline
+                value={editor.values.message}
+                onChange={(v) => editor.onUpdateField("message", v)}
+                placeholder="Add your welcome note..."
+                autoFocus
+              />
+            ) : (
+              invite.message ||
+              "Your presence is the greatest gift. Kindly confirm your attendance so we can welcome you warmly."
+            )}
+          </p>
+        </EditableSlot>
         <div className={styles.rsvpButtons}>
           {onRsvpClick && (
             <motion.button
@@ -309,18 +337,38 @@ export default function WatercolorRomanceLayout({
       {/* Quick Info Strip */}
       <div className={styles.infoStrip}>
         <div className={styles.infoGrid}>
-          <div className={styles.infoItem}>
-            <strong>Date</strong>
-            <span>{dateLabel(invite.date)}</span>
-          </div>
-          <div className={styles.infoItem}>
-            <strong>Time</strong>
-            <span>{timeLabel(invite.time)}</span>
-          </div>
-          <div className={styles.infoItem}>
-            <strong>Venue</strong>
-            <span>{invite.venue || "Celebration Venue"}</span>
-          </div>
+          <EditableSlot
+            field="datetime"
+            label="Date & Time"
+            editor={editor}
+            style={
+              editor
+                ? {
+                    gridColumn: "span 2",
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "12px",
+                  }
+                : undefined
+            }
+          >
+            <>
+              <div className={styles.infoItem}>
+                <strong>Date</strong>
+                <span>{dateLabel(invite.date)}</span>
+              </div>
+              <div className={styles.infoItem}>
+                <strong>Time</strong>
+                <span>{timeLabel(invite.time)}</span>
+              </div>
+            </>
+          </EditableSlot>
+          <EditableSlot field="venue" label="Venue" editor={editor}>
+            <div className={styles.infoItem}>
+              <strong>Venue</strong>
+              <span>{invite.venue || "Celebration Venue"}</span>
+            </div>
+          </EditableSlot>
           <div className={styles.infoItem}>
             <strong>Dress Code</strong>
             <span>{invite.dressCode || "Pastel & Festive"}</span>
@@ -335,38 +383,40 @@ export default function WatercolorRomanceLayout({
           <h2 className={styles.sectionTitle}>When &amp; Where</h2>
         </div>
 
-        <div className={styles.bentoGrid}>
-          {events.map((ev, idx) => (
-            <React.Fragment key={`${ev.name}-${idx}`}>
-              <motion.div
-                className={styles.bentoPhotoCard}
-                style={{ backgroundImage: `url(${photos[idx % photos.length] || heroPhoto})` }}
-                whileHover={{ y: -4 }}
-                transition={{ type: "spring", stiffness: 260, damping: 20 }}
-              >
-                <div className={styles.bentoPhotoOverlay} />
-                <div className={styles.bentoPhotoLabel}>
-                  <span>{ev.name}</span>
-                  <small>{timeLabel(ev.time)}</small>
-                </div>
-              </motion.div>
+        <EditableSlot field="events" label="Events" editor={editor}>
+          <div className={styles.bentoGrid}>
+            {events.map((ev, idx) => (
+              <React.Fragment key={`${ev.name}-${idx}`}>
+                <motion.div
+                  className={styles.bentoPhotoCard}
+                  style={{ backgroundImage: `url(${photos[idx % photos.length] || heroPhoto})` }}
+                  whileHover={{ y: -4 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                >
+                  <div className={styles.bentoPhotoOverlay} />
+                  <div className={styles.bentoPhotoLabel}>
+                    <span>{ev.name}</span>
+                    <small>{timeLabel(ev.time)}</small>
+                  </div>
+                </motion.div>
 
-              <div className={styles.bentoInfoCard}>
-                <h4>{ev.name}</h4>
-                <p>
-                  {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
-                  <br />
-                  {ev.venue || invite.venue}
-                </p>
-                {safeMaps && (
-                  <a href={safeMaps} target="_blank" rel="noopener noreferrer" className={styles.mapLink}>
-                    <MapPin size={12} /> View Map
-                  </a>
-                )}
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
+                <div className={styles.bentoInfoCard}>
+                  <h4>{ev.name}</h4>
+                  <p>
+                    {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
+                    <br />
+                    {ev.venue || invite.venue}
+                  </p>
+                  {safeMaps && (
+                    <a href={safeMaps} target="_blank" rel="noopener noreferrer" className={styles.mapLink}>
+                      <MapPin size={12} /> View Map
+                    </a>
+                  )}
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+        </EditableSlot>
       </section>
 
       {/* Captured Moments Gallery with Quote Tiles */}

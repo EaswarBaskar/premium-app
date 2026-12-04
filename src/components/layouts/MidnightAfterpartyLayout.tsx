@@ -7,6 +7,10 @@ import styles from "./MidnightAfterpartyLayout.module.css";
 import CountdownPanel from "@/components/CountdownPanel";
 import { sanitizeUrl } from "@/lib/sanitize";
 import type { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface MidnightAfterpartyLayoutProps {
   invite: Invite;
@@ -17,6 +21,7 @@ export interface MidnightAfterpartyLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 const DEFAULT_COVER =
@@ -31,6 +36,7 @@ export default function MidnightAfterpartyLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: MidnightAfterpartyLayoutProps) {
   const safeMaps = sanitizeUrl(invite.maps);
   const events =
@@ -74,15 +80,49 @@ export default function MidnightAfterpartyLayout({
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7 }}
           >
-            <h1 className={styles.noirTitle}>{displayName}</h1>
-            <p className={styles.noirCopy}>
-              {invite.message ||
-                "Dress in your finest black-tie glam and raise a glass with us as we celebrate love until the early hours."}
-            </p>
+            <EditableSlot field="names" label="Names" editor={editor}>
+              <h1 className={styles.noirTitle}>
+                <EditableNamesContent
+                  editor={editor}
+                  eventType={invite.eventType}
+                  fallback={displayName}
+                />
+              </h1>
+            </EditableSlot>
+            <EditableSlot field="message" label="Message" editor={editor}>
+              <p className={styles.noirCopy}>
+                {editor?.activeField === "message" ? (
+                  <InlineEditableText
+                    multiline
+                    value={editor.values.message}
+                    onChange={(v) => editor.onUpdateField("message", v)}
+                    placeholder="Add your welcome note..."
+                    autoFocus
+                  />
+                ) : (
+                  invite.message ||
+                  "Dress in your finest black-tie glam and raise a glass with us as we celebrate love until the early hours."
+                )}
+              </p>
+            </EditableSlot>
             <p className={styles.noirCopy} style={{ color: "#e8c87d", fontWeight: 600 }}>
-              {dateLabel(invite.date)} · {timeLabel(invite.time)}
+              <EditableSlot
+                field="datetime"
+                label="Date & Time"
+                editor={editor}
+                style={editor ? { display: "inline-block" } : undefined}
+              >
+                <span>{dateLabel(invite.date)} · {timeLabel(invite.time)}</span>
+              </EditableSlot>
               <br />
-              {invite.venue || "Grand Ballroom"}
+              <EditableSlot
+                field="venue"
+                label="Venue"
+                editor={editor}
+                style={editor ? { display: "inline-block", marginTop: "6px" } : undefined}
+              >
+                <span>{invite.venue || "Grand Ballroom"}</span>
+              </EditableSlot>
             </p>
 
             <div className={styles.ctaGroup}>
@@ -113,35 +153,39 @@ export default function MidnightAfterpartyLayout({
             </div>
           </motion.div>
 
-          <motion.div
-            className={styles.heroFrame}
-            style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8 }}
-          />
+          <EditableSlot field="photos" label="Photos" editor={editor}>
+            <motion.div
+              className={styles.heroFrame}
+              style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8 }}
+            />
+          </EditableSlot>
         </div>
 
-        <div className={styles.itineraryGrid}>
-          {events.map((ev, idx) => (
-            <motion.div
-              key={`${ev.name}-${idx}`}
-              className={styles.noirCard}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: idx * 0.08 }}
-              whileHover={{ y: -4, borderColor: "rgba(232, 200, 125, 0.55)" }}
-            >
-              <h3>{ev.name}</h3>
-              <p>
-                {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
-                <br />
-                {ev.venue || invite.venue}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <EditableSlot field="events" label="Events" editor={editor}>
+          <div className={styles.itineraryGrid}>
+            {events.map((ev, idx) => (
+              <motion.div
+                key={`${ev.name}-${idx}`}
+                className={styles.noirCard}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: idx * 0.08 }}
+                whileHover={{ y: -4, borderColor: "rgba(232, 200, 125, 0.55)" }}
+              >
+                <h3>{ev.name}</h3>
+                <p>
+                  {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
+                  <br />
+                  {ev.venue || invite.venue}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </EditableSlot>
 
         {targetDate && (
           <CountdownPanel targetDate={targetDate} title={`Countdown to ${displayName}`} venue={invite.venue} />

@@ -13,6 +13,11 @@ import LuxuryTimeline from "@/components/LuxuryTimeline";
 import CountdownPanel from "@/components/CountdownPanel";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { Invite } from "@/app/invite/[slug]/InviteClient";
+import { resolveThemeKey } from "@/lib/templatePresets";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface CinematicLayoutProps {
   invite: Invite;
@@ -23,6 +28,7 @@ export interface CinematicLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 interface Petal {
@@ -44,6 +50,7 @@ export default function CinematicMicrositeLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: CinematicLayoutProps) {
   const [petals, setPetals] = useState<Petal[]>([]);
 
@@ -79,9 +86,17 @@ export default function CinematicMicrositeLayout({
     ? `${firstInitial} ✦ ${secondInitial}`
     : firstInitial || "✦";
 
+  const themeKey = resolveThemeKey(invite.template);
+  const fallbackHeroGradient =
+    themeKey === "destinationGoa"
+      ? "radial-gradient(ellipse at 50% 25%, #165d6a 0%, #0b2d36 58%, #071920 100%)"
+      : themeKey === "bollywoodLuxury"
+        ? "radial-gradient(ellipse at 50% 25%, #661326 0%, #2d0611 58%, #140308 100%)"
+        : "radial-gradient(ellipse at 50% 30%, #20352a 0%, #0d1512 100%)";
+
   const heroBgStyle = invite.coverPhotoUrl
     ? { backgroundImage: `url(${invite.coverPhotoUrl})` }
-    : { backgroundImage: "radial-gradient(ellipse at 50% 30%, #20352a 0%, #0d1512 100%)" };
+    : { backgroundImage: fallbackHeroGradient };
 
   const hasHospitality = Boolean(
     invite.travelInfo || invite.address || invite.venue || invite.maps || (invite.shagunUpi && onShagunClick)
@@ -198,6 +213,26 @@ export default function CinematicMicrositeLayout({
             <span>{crest}</span>
           </div>
 
+          {editor && (
+            <EditableSlot field="photos" label="Photos" editor={editor}>
+              <div
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: "999px",
+                  background: "rgba(18, 22, 19, 0.72)",
+                  backdropFilter: "blur(6px)",
+                  border: "1px solid rgba(223, 183, 108, 0.45)",
+                  color: "#faecd5",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  letterSpacing: "0.04em",
+                }}
+              >
+                {invite.coverPhotoUrl ? "Change Cover Photo" : "Add Cover Photo"}
+              </div>
+            </EditableSlot>
+          )}
+
           <button
             type="button"
             className={styles.blessingBtn}
@@ -211,7 +246,15 @@ export default function CinematicMicrositeLayout({
         {/* Central Hero Headline & Flourish */}
         <div className={styles.heroCenter}>
           <div className={styles.heroKicker}>REQUEST THE PLEASURE OF YOUR BLESSINGS</div>
-          <h1 className={styles.heroTitle}>{displayName}</h1>
+          <EditableSlot field="names" label="Names" editor={editor}>
+            <h1 className={styles.heroTitle}>
+              <EditableNamesContent
+                editor={editor}
+                eventType={invite.eventType}
+                fallback={displayName}
+              />
+            </h1>
+          </EditableSlot>
 
           <div className={styles.heroFlourish} aria-hidden="true">
             <span className={styles.flourishLine} />
@@ -219,17 +262,31 @@ export default function CinematicMicrositeLayout({
             <span className={styles.flourishLine} />
           </div>
 
-          <p className={styles.heroTagline}>
-            {invite.message || "Together with our families, we joyfully invite you to celebrate our union."}
-          </p>
+          <EditableSlot field="message" label="Message" editor={editor}>
+            <p className={styles.heroTagline}>
+              {editor?.activeField === "message" ? (
+                <InlineEditableText
+                  multiline
+                  value={editor.values.message}
+                  onChange={(v) => editor.onUpdateField("message", v)}
+                  placeholder="Add your welcome note..."
+                  autoFocus
+                />
+              ) : (
+                invite.message || "Together with our families, we joyfully invite you to celebrate our union."
+              )}
+            </p>
+          </EditableSlot>
         </div>
 
         {/* Hero Bottom Capsule & CTAs */}
         <div className={styles.heroBottom}>
-          <div className={styles.heroDateBadge}>
-            <span>CELEBRATION DATE</span>
-            <strong>{dateLabel(invite.date)} · {timeLabel(invite.time)}</strong>
-          </div>
+          <EditableSlot field="datetime" label="Date & Time" editor={editor}>
+            <div className={styles.heroDateBadge}>
+              <span>CELEBRATION DATE</span>
+              <strong>{dateLabel(invite.date)} · {timeLabel(invite.time)}</strong>
+            </div>
+          </EditableSlot>
 
           <div className={styles.heroCtaBtns}>
             {onRsvpClick && (
@@ -277,27 +334,29 @@ export default function CinematicMicrositeLayout({
       )}
 
       {/* 4. Multi-Day Event Itinerary (Luxury Timeline) */}
-      <LuxuryTimeline
-        events={
-          invite.events?.length
-            ? invite.events
-            : [
-                {
-                  name: invite.eventType || "Celebration Ceremony",
-                  date: invite.date,
-                  time: invite.time,
-                  venue: invite.venue,
-                  address: invite.address,
-                },
-              ]
-        }
-        displayName={displayName}
-        onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
-        globalDressCode={invite.dressCode}
-      />
+      <EditableSlot field="events" label="Events" editor={editor}>
+        <LuxuryTimeline
+          events={
+            invite.events?.length
+              ? invite.events
+              : [
+                  {
+                    name: invite.eventType || "Celebration Ceremony",
+                    date: invite.date,
+                    time: invite.time,
+                    venue: invite.venue,
+                    address: invite.address,
+                  },
+                ]
+          }
+          displayName={displayName}
+          onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
+          globalDressCode={invite.dressCode}
+        />
+      </EditableSlot>
 
       {/* 5. Travel & Guest Hospitality Guide */}
-      {hasHospitality && (
+      {(hasHospitality || editor) && (
         <section className={styles.sectionBlock}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionKicker}>
@@ -308,27 +367,29 @@ export default function CinematicMicrositeLayout({
           </div>
 
           <div className={styles.travelGrid}>
-            <div className={styles.travelCard}>
-              <div className={styles.travelIcon}>
-                <MapPin size={22} />
+            <EditableSlot field="venue" label="Venue" editor={editor}>
+              <div className={styles.travelCard}>
+                <div className={styles.travelIcon}>
+                  <MapPin size={22} />
+                </div>
+                <div className={styles.travelContent}>
+                  <h3>{invite.venue || "Celebration Venue"}</h3>
+                  {(invite.address || sanitizeUrl(invite.maps)) && (
+                    <p>{invite.address || "Please refer to the interactive map for the exact venue directions."}</p>
+                  )}
+                  {sanitizeUrl(invite.maps) && (
+                    <a
+                      href={sanitizeUrl(invite.maps)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.travelAction}
+                    >
+                      <MapPin size={14} /> View Location on Google Maps →
+                    </a>
+                  )}
+                </div>
               </div>
-              <div className={styles.travelContent}>
-                <h3>{invite.venue || "Celebration Venue"}</h3>
-                {(invite.address || sanitizeUrl(invite.maps)) && (
-                  <p>{invite.address || "Please refer to the interactive map for the exact venue directions."}</p>
-                )}
-                {sanitizeUrl(invite.maps) && (
-                  <a
-                    href={sanitizeUrl(invite.maps)!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.travelAction}
-                  >
-                    <MapPin size={14} /> View Location on Google Maps →
-                  </a>
-                )}
-              </div>
-            </div>
+            </EditableSlot>
 
             {(invite.travelInfo || (invite.shagunUpi && onShagunClick)) && (
               <div className={styles.travelCard}>

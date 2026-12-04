@@ -12,6 +12,11 @@ import LuxuryTimeline from "@/components/LuxuryTimeline";
 import CountdownPanel from "@/components/CountdownPanel";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { Invite } from "@/app/invite/[slug]/InviteClient";
+import { resolveThemeKey } from "@/lib/templatePresets";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface MagazineEditorialLayoutProps {
   invite: Invite;
@@ -22,6 +27,7 @@ export interface MagazineEditorialLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 export default function MagazineEditorialLayout({
@@ -33,13 +39,30 @@ export default function MagazineEditorialLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: MagazineEditorialLayoutProps) {
+  const themeKey = resolveThemeKey(invite.template);
+  const isChristian = themeKey === "christianWedding";
+  const isModernIvory = themeKey === "modernIvory";
+
   const coverBg = invite.coverPhotoUrl
     ? { backgroundImage: `url(${invite.coverPhotoUrl})` }
-    : {
-        backgroundImage:
-          "linear-gradient(135deg, #1f2421 0%, #111 100%)",
-      };
+    : isChristian
+      ? { backgroundImage: "linear-gradient(135deg, #2d3e34 0%, #15211a 100%)" }
+      : isModernIvory
+        ? { backgroundImage: "linear-gradient(135deg, #f3ede2 0%, #dfd4c3 100%)" }
+        : { backgroundImage: "linear-gradient(135deg, #1f2421 0%, #111 100%)" };
+
+  const mastheadTitle = isChristian
+    ? "HOLY MATRIMONY"
+    : isModernIvory
+      ? "ATELIER EDITION"
+      : "THE CELEBRATION";
+  const coverKicker = isChristian
+    ? "SACRED VOWS & BLESSINGS"
+    : isModernIvory
+      ? "MINIMALIST ARCHIVE"
+      : "EXCLUSIVE COUTURE SPREAD";
 
   const weddingYear = invite.date ? invite.date.split("-")[0] : String(new Date().getFullYear());
   const dressCodeColors = [
@@ -59,17 +82,60 @@ export default function MagazineEditorialLayout({
           <span>ISSUE N° 01</span>
         </div>
 
-        <h1 className={styles.mastheadTitle}>THE CELEBRATION</h1>
+        <h1 className={styles.mastheadTitle}>{mastheadTitle}</h1>
 
-        <div className={styles.coverImageArea} style={coverBg}>
+        <div
+          className={`${styles.coverImageArea} ${isModernIvory && !invite.coverPhotoUrl ? styles.ivoryCoverVariant : ""}`}
+          style={coverBg}
+        >
           <div className={styles.coverOverlay} />
+          {editor && (
+            <div style={{ position: "absolute", top: 14, left: 14, zIndex: 10 }}>
+              <EditableSlot field="photos" label="Photos" editor={editor}>
+                <div
+                  style={{
+                    padding: "5px 12px",
+                    borderRadius: "999px",
+                    background: "rgba(17, 17, 17, 0.78)",
+                    color: "#f9f6f0",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {invite.coverPhotoUrl ? "Change Cover Photo" : "Add Cover Photo"}
+                </div>
+              </EditableSlot>
+            </div>
+          )}
           <div className={styles.coverHeadline}>
-            <span>EXCLUSIVE COUTURE SPREAD</span>
-            <h2>{displayName}</h2>
-            <p>
-              {invite.message ||
-                "Two souls uniting under the golden skies, celebrating eternal love, high fashion, and timeless vows."}
-            </p>
+            <span>{coverKicker}</span>
+            <EditableSlot field="names" label="Names" editor={editor}>
+              <h2>
+                <EditableNamesContent
+                  editor={editor}
+                  eventType={invite.eventType}
+                  fallback={displayName}
+                />
+              </h2>
+            </EditableSlot>
+            <EditableSlot field="message" label="Message" editor={editor}>
+              <p>
+                {editor?.activeField === "message" ? (
+                  <InlineEditableText
+                    multiline
+                    value={editor.values.message}
+                    onChange={(v) => editor.onUpdateField("message", v)}
+                    placeholder="Add your welcome note..."
+                    autoFocus
+                  />
+                ) : (
+                  invite.message ||
+                  "Two souls uniting under the golden skies, celebrating eternal love, high fashion, and timeless vows."
+                )}
+              </p>
+            </EditableSlot>
           </div>
         </div>
 
@@ -79,8 +145,18 @@ export default function MagazineEditorialLayout({
             <span>{invite.slug || "TRAXVA-VIP"}</span>
           </div>
           <div>
-            <strong>DATE:</strong> {dateLabel(invite.date)} ·{" "}
-            <strong>TIME:</strong> {timeLabel(invite.time)} ·{" "}
+            <EditableSlot
+              field="datetime"
+              label="Date & Time"
+              editor={editor}
+              style={editor ? { display: "inline-block" } : undefined}
+            >
+              <span>
+                <strong>DATE:</strong> {dateLabel(invite.date)} ·{" "}
+                <strong>TIME:</strong> {timeLabel(invite.time)}
+              </span>
+            </EditableSlot>
+            {" · "}
             <strong>VENUE:</strong> {invite.venue || "To be announced"}
           </div>
           <div>BY INVITATION ONLY</div>
@@ -141,63 +217,71 @@ export default function MagazineEditorialLayout({
           <h4 style={{ fontSize: "11px", letterSpacing: "2.5px", textTransform: "uppercase", color: "#666", marginBottom: "18px" }}>
             ITINERARY OF SOIRÉES
           </h4>
-          <LuxuryTimeline
-            events={
-              invite.events?.length
-                ? invite.events
-                : [
-                    {
-                      name: invite.eventType || "Celebration",
-                      date: invite.date,
-                      time: invite.time,
-                      venue: invite.venue,
-                      address: invite.address,
-                    },
-                  ]
-            }
-            displayName={displayName}
-            onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
-            globalDressCode={invite.dressCode}
-          />
+          <EditableSlot field="events" label="Events" editor={editor}>
+            <LuxuryTimeline
+              events={
+                invite.events?.length
+                  ? invite.events
+                  : [
+                      {
+                        name: invite.eventType || "Celebration",
+                        date: invite.date,
+                        time: invite.time,
+                        venue: invite.venue,
+                        address: invite.address,
+                      },
+                    ]
+              }
+              displayName={displayName}
+              onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
+              globalDressCode={invite.dressCode}
+            />
+          </EditableSlot>
         </div>
 
         {/* Venue Location Details */}
-        {(invite.venue || invite.address) && (
-          <div
-            style={{
-              marginTop: "32px",
-              background: "#f9f8f6",
-              border: "1px solid #eae6df",
-              padding: "24px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px", textTransform: "uppercase", letterSpacing: "1px" }}>
-              <MapPin size={16} /> Destination &amp; Venue
-            </div>
-            {invite.venue && <div style={{ fontSize: "16px", fontWeight: 600 }}>{invite.venue}</div>}
-            {invite.address && <div style={{ fontSize: "13px", color: "#666" }}>{invite.address}</div>}
-            <div style={{ display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
-              {sanitizeUrl(invite.maps) && (
-                <a
-                  href={sanitizeUrl(invite.maps)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.outlineBtn}
-                  style={{ fontSize: "11px", padding: "8px 18px" }}
-                >
-                  <MapPin size={13} /> View on Google Maps ↗
-                </a>
+        {(invite.venue || invite.address || editor) && (
+          <EditableSlot field="venue" label="Venue" editor={editor}>
+            <div
+              style={{
+                marginTop: "32px",
+                background: "#f9f8f6",
+                border: "1px solid #eae6df",
+                padding: "24px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px", textTransform: "uppercase", letterSpacing: "1px" }}>
+                <MapPin size={16} /> Destination &amp; Venue
+              </div>
+              {(invite.venue || editor) && (
+                <div style={{ fontSize: "16px", fontWeight: 600 }}>
+                  {invite.venue || "Venue to be announced"}
+                </div>
               )}
-              {invite.travelInfo && (
-                <span style={{ fontSize: "12px", color: "#777", alignSelf: "center" }}>
-                  ℹ️ {invite.travelInfo}
-                </span>
-              )}
+              {invite.address && <div style={{ fontSize: "13px", color: "#666" }}>{invite.address}</div>}
+              <div style={{ display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
+                {sanitizeUrl(invite.maps) && (
+                  <a
+                    href={sanitizeUrl(invite.maps)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.outlineBtn}
+                    style={{ fontSize: "11px", padding: "8px 18px" }}
+                  >
+                    <MapPin size={13} /> View on Google Maps ↗
+                  </a>
+                )}
+                {invite.travelInfo && (
+                  <span style={{ fontSize: "12px", color: "#777", alignSelf: "center" }}>
+                    ℹ️ {invite.travelInfo}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          </EditableSlot>
         )}
 
         {/* Editorial Action Bar */}

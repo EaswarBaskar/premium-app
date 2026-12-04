@@ -7,6 +7,10 @@ import styles from "./ScrapbookPolaroidLayout.module.css";
 import CountdownPanel from "@/components/CountdownPanel";
 import { sanitizeUrl } from "@/lib/sanitize";
 import type { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface ScrapbookPolaroidLayoutProps {
   invite: Invite;
@@ -17,6 +21,7 @@ export interface ScrapbookPolaroidLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 const DEFAULT_COVER =
@@ -36,6 +41,7 @@ export default function ScrapbookPolaroidLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: ScrapbookPolaroidLayoutProps) {
   const safeMaps = sanitizeUrl(invite.maps);
   const filmPhotos =
@@ -57,27 +63,53 @@ export default function ScrapbookPolaroidLayout({
       <div className={styles.container}>
         <div className={styles.headerNote}>
           <span className={styles.stampBadge}>CAPTURED ON 35MM FILM</span>
-          <h1 className={styles.handwrittenTitle}>{displayName}</h1>
+          <EditableSlot field="names" label="Names" editor={editor}>
+            <h1 className={styles.handwrittenTitle}>
+              <EditableNamesContent
+                editor={editor}
+                eventType={invite.eventType}
+                fallback={displayName}
+              />
+            </h1>
+          </EditableSlot>
           <div className={styles.subLine}>
-            {dateLabel(invite.date)} · {invite.venue || "Celebration Venue"}
+            <EditableSlot
+              field="datetime"
+              label="Date & Time"
+              editor={editor}
+              style={editor ? { display: "inline-block" } : undefined}
+            >
+              <span>{dateLabel(invite.date)}</span>
+            </EditableSlot>
+            {" · "}
+            <EditableSlot
+              field="venue"
+              label="Venue"
+              editor={editor}
+              style={editor ? { display: "inline-block" } : undefined}
+            >
+              <span>{invite.venue || "Celebration Venue"}</span>
+            </EditableSlot>
           </div>
         </div>
 
         <div className={styles.polaroidStage}>
-          <motion.div
-            className={styles.polaroidFrame}
-            initial={{ opacity: 0, rotate: -6, y: 20 }}
-            animate={{ opacity: 1, rotate: -2.5, y: 0 }}
-            whileHover={{ rotate: 0, scale: 1.03 }}
-            transition={{ type: "spring", stiffness: 200, damping: 18 }}
-          >
-            <div className={styles.maskingTape} />
-            <div
-              className={styles.polaroidPhoto}
-              style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
-            />
-            <div className={styles.polaroidCaption}>Forever starts {dateLabel(invite.date)}</div>
-          </motion.div>
+          <EditableSlot field="photos" label="Photos" editor={editor}>
+            <motion.div
+              className={styles.polaroidFrame}
+              initial={{ opacity: 0, rotate: -6, y: 20 }}
+              animate={{ opacity: 1, rotate: -2.5, y: 0 }}
+              whileHover={{ rotate: 0, scale: 1.03 }}
+              transition={{ type: "spring", stiffness: 200, damping: 18 }}
+            >
+              <div className={styles.maskingTape} />
+              <div
+                className={styles.polaroidPhoto}
+                style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
+              />
+              <div className={styles.polaroidCaption}>Forever starts {dateLabel(invite.date)}</div>
+            </motion.div>
+          </EditableSlot>
 
           <motion.div
             className={styles.noteCard}
@@ -86,10 +118,22 @@ export default function ScrapbookPolaroidLayout({
             transition={{ duration: 0.6, delay: 0.15 }}
           >
             <h2>You&apos;re Invited!</h2>
-            <p>
-              {invite.message ||
-                "From coffee dates to forever—flip through our favorite snapshots and come make new memories with us."}
-            </p>
+            <EditableSlot field="message" label="Message" editor={editor}>
+              <p>
+                {editor?.activeField === "message" ? (
+                  <InlineEditableText
+                    multiline
+                    value={editor.values.message}
+                    onChange={(v) => editor.onUpdateField("message", v)}
+                    placeholder="Add your welcome note..."
+                    autoFocus
+                  />
+                ) : (
+                  invite.message ||
+                  "From coffee dates to forever—flip through our favorite snapshots and come make new memories with us."
+                )}
+              </p>
+            </EditableSlot>
             <div className={styles.btnRow}>
               {onRsvpClick && (
                 <button type="button" className={styles.retroBtn} onClick={onRsvpClick}>
@@ -131,25 +175,27 @@ export default function ScrapbookPolaroidLayout({
           ))}
         </div>
 
-        <div className={styles.eventsGrid}>
-          {events.map((ev, idx) => (
-            <motion.div
-              key={`${ev.name}-${idx}`}
-              className={styles.eventTicket}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ delay: idx * 0.08 }}
-            >
-              <h3>{ev.name}</h3>
-              <p>
-                {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
-                <br />
-                {ev.venue || invite.venue}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <EditableSlot field="events" label="Events" editor={editor}>
+          <div className={styles.eventsGrid}>
+            {events.map((ev, idx) => (
+              <motion.div
+                key={`${ev.name}-${idx}`}
+                className={styles.eventTicket}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ delay: idx * 0.08 }}
+              >
+                <h3>{ev.name}</h3>
+                <p>
+                  {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
+                  <br />
+                  {ev.venue || invite.venue}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </EditableSlot>
 
         {targetDate && (
           <CountdownPanel targetDate={targetDate} title={`Countdown to ${displayName}`} venue={invite.venue} />

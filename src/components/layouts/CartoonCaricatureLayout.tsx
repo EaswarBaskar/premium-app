@@ -10,6 +10,10 @@ import styles from "./CartoonCaricatureLayout.module.css";
 import LuxuryTimeline from "@/components/LuxuryTimeline";
 import CountdownPanel from "@/components/CountdownPanel";
 import { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface CartoonLayoutProps {
   invite: Invite;
@@ -20,6 +24,7 @@ export interface CartoonLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 export default function CartoonCaricatureLayout({
@@ -31,6 +36,7 @@ export default function CartoonCaricatureLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: CartoonLayoutProps) {
   const [hasExchangedGarland, setHasExchangedGarland] = useState(false);
   const yearBadge = invite.date ? invite.date.split("-")[0] : new Date().getFullYear();
@@ -43,15 +49,63 @@ export default function CartoonCaricatureLayout({
           <Sparkles size={14} /> WE&apos;RE GETTING HITCHED!
         </div>
 
-        <h1 className={styles.cartoonTitle}>{displayName}</h1>
-        <p className={styles.cartoonTagline}>
-          {invite.message || "Pack your bags, bring your best dance moves, and join us for an unforgettable celebration!"}
-        </p>
-        <div style={{ display: "inline-flex", gap: "10px", background: "#fff", border: "2px solid #222", padding: "6px 16px", borderRadius: "999px", fontSize: "13px", fontWeight: 700, margin: "10px auto 0", boxShadow: "2px 2px 0 #222" }}>
-          <span>📅 {dateLabel(invite.date)}</span>
-          <span>·</span>
-          <span>⏰ {timeLabel(invite.time)}</span>
-        </div>
+        <EditableSlot field="names" label="Names" editor={editor}>
+          <h1 className={styles.cartoonTitle}>
+            <EditableNamesContent
+              editor={editor}
+              eventType={invite.eventType}
+              fallback={displayName}
+            />
+          </h1>
+        </EditableSlot>
+        <EditableSlot field="message" label="Message" editor={editor}>
+          <p className={styles.cartoonTagline}>
+            {editor?.activeField === "message" ? (
+              <InlineEditableText
+                multiline
+                value={editor.values.message}
+                onChange={(v) => editor.onUpdateField("message", v)}
+                placeholder="Add your welcome note..."
+                autoFocus
+              />
+            ) : (
+              invite.message || "Pack your bags, bring your best dance moves, and join us for an unforgettable celebration!"
+            )}
+          </p>
+        </EditableSlot>
+        <EditableSlot
+          field="datetime"
+          label="Date & Time"
+          editor={editor}
+          style={editor ? { display: "inline-block", margin: "10px auto 0" } : undefined}
+        >
+          <div style={{ display: "inline-flex", gap: "10px", background: "#fff", border: "2px solid #222", padding: "6px 16px", borderRadius: "999px", fontSize: "13px", fontWeight: 700, margin: editor ? 0 : "10px auto 0", boxShadow: "2px 2px 0 #222" }}>
+            <span>📅 {dateLabel(invite.date)}</span>
+            <span>·</span>
+            <span>⏰ {timeLabel(invite.time)}</span>
+          </div>
+        </EditableSlot>
+        {editor && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: "8px" }}>
+            <EditableSlot field="venue" label="Venue" editor={editor}>
+              <div
+                style={{
+                  display: "inline-flex",
+                  gap: "6px",
+                  background: "#fff",
+                  border: "2px solid #222",
+                  padding: "5px 14px",
+                  borderRadius: "999px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  boxShadow: "2px 2px 0 #222",
+                }}
+              >
+                <span>📍 {invite.venue || "Add Venue"}</span>
+              </div>
+            </EditableSlot>
+          </div>
+        )}
 
         {/* 2. The Animated Floral Auto-Rickshaw with Cartoon Couple */}
         <div className={styles.illustrationArea}>
@@ -139,24 +193,26 @@ export default function CartoonCaricatureLayout({
       )}
 
       {/* 3. Event Schedule Timeline */}
-      <LuxuryTimeline
-        events={
-          invite.events?.length
-            ? invite.events
-            : [
-                {
-                  name: invite.eventType || "Wedding Celebration",
-                  date: invite.date,
-                  time: invite.time,
-                  venue: invite.venue,
-                  address: invite.address,
-                },
-              ]
-        }
-        displayName={displayName}
-        onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
-        globalDressCode={invite.dressCode}
-      />
+      <EditableSlot field="events" label="Events" editor={editor}>
+        <LuxuryTimeline
+          events={
+            invite.events?.length
+              ? invite.events
+              : [
+                  {
+                    name: invite.eventType || "Wedding Celebration",
+                    date: invite.date,
+                    time: invite.time,
+                    venue: invite.venue,
+                    address: invite.address,
+                  },
+                ]
+          }
+          displayName={displayName}
+          onRsvpEvent={onRsvpClick ? () => onRsvpClick() : undefined}
+          globalDressCode={invite.dressCode}
+        />
+      </EditableSlot>
 
       {/* 4. What to Wear / Host Dress Code (Rendered only if dress code provided) */}
       {invite.dressCode && (

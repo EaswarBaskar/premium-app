@@ -7,6 +7,10 @@ import styles from "./AuroraGlassLayout.module.css";
 import CountdownPanel from "@/components/CountdownPanel";
 import { sanitizeUrl } from "@/lib/sanitize";
 import type { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import { EditableNamesContent } from "./EditableNamesContent";
 
 export interface AuroraGlassLayoutProps {
   invite: Invite;
@@ -17,6 +21,7 @@ export interface AuroraGlassLayoutProps {
   dateLabel: (dateStr: string) => string;
   timeLabel: (timeStr: string) => string;
   targetDate: string;
+  editor?: TemplateEditorProps;
 }
 
 const DEFAULT_COVER =
@@ -31,6 +36,7 @@ export default function AuroraGlassLayout({
   dateLabel,
   timeLabel,
   targetDate,
+  editor,
 }: AuroraGlassLayoutProps) {
   const safeMaps = sanitizeUrl(invite.maps);
   const events =
@@ -70,15 +76,49 @@ export default function AuroraGlassLayout({
               <Sparkles size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
               UNDER THE AURORA SKY
             </span>
-            <h1 className={styles.heroTitle}>{displayName}</h1>
-            <p className={styles.heroCopy}>
-              {invite.message ||
-                "Beneath a canopy of stars and soft twilight, join us as we promise forever to one another."}
-            </p>
+            <EditableSlot field="names" label="Names" editor={editor}>
+              <h1 className={styles.heroTitle}>
+                <EditableNamesContent
+                  editor={editor}
+                  eventType={invite.eventType}
+                  fallback={displayName}
+                />
+              </h1>
+            </EditableSlot>
+            <EditableSlot field="message" label="Message" editor={editor}>
+              <p className={styles.heroCopy}>
+                {editor?.activeField === "message" ? (
+                  <InlineEditableText
+                    multiline
+                    value={editor.values.message}
+                    onChange={(v) => editor.onUpdateField("message", v)}
+                    placeholder="Add your welcome note..."
+                    autoFocus
+                  />
+                ) : (
+                  invite.message ||
+                  "Beneath a canopy of stars and soft twilight, join us as we promise forever to one another."
+                )}
+              </p>
+            </EditableSlot>
             <p className={styles.heroCopy} style={{ fontWeight: 600, color: "#ffffff" }}>
-              {dateLabel(invite.date)} · {timeLabel(invite.time)}
+              <EditableSlot
+                field="datetime"
+                label="Date & Time"
+                editor={editor}
+                style={editor ? { display: "inline-block" } : undefined}
+              >
+                <span>{dateLabel(invite.date)} · {timeLabel(invite.time)}</span>
+              </EditableSlot>
               <br />
-              {invite.venue || "Celebration Venue"}
+              <EditableSlot
+                field="venue"
+                label="Venue"
+                editor={editor}
+                style={editor ? { display: "inline-block", marginTop: "6px" } : undefined}
+              >
+                <span>{invite.venue || "Celebration Venue"}</span>
+              </EditableSlot>
             </p>
 
             <div className={styles.actions}>
@@ -109,34 +149,38 @@ export default function AuroraGlassLayout({
             </div>
           </div>
 
-          <motion.div
-            className={styles.heroPhoto}
-            style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
-            whileHover={{ scale: 1.02 }}
-            transition={{ type: "spring", stiffness: 220, damping: 20 }}
-          />
+          <EditableSlot field="photos" label="Photos" editor={editor}>
+            <motion.div
+              className={styles.heroPhoto}
+              style={{ backgroundImage: `url(${invite.coverPhotoUrl || DEFAULT_COVER})` }}
+              whileHover={{ scale: 1.02 }}
+              transition={{ type: "spring", stiffness: 220, damping: 20 }}
+            />
+          </EditableSlot>
         </motion.section>
 
-        <div className={styles.eventsGrid}>
-          {events.map((ev, idx) => (
-            <motion.div
-              key={`${ev.name}-${idx}`}
-              className={styles.glassCard}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: idx * 0.09 }}
-              whileHover={{ y: -4, borderColor: "rgba(243, 184, 216, 0.5)" }}
-            >
-              <h3>{ev.name}</h3>
-              <p>
-                {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
-                <br />
-                {ev.venue || invite.venue}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <EditableSlot field="events" label="Events" editor={editor}>
+          <div className={styles.eventsGrid}>
+            {events.map((ev, idx) => (
+              <motion.div
+                key={`${ev.name}-${idx}`}
+                className={styles.glassCard}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: idx * 0.09 }}
+                whileHover={{ y: -4, borderColor: "rgba(243, 184, 216, 0.5)" }}
+              >
+                <h3>{ev.name}</h3>
+                <p>
+                  {dateLabel(ev.date || invite.date)} · {timeLabel(ev.time)}
+                  <br />
+                  {ev.venue || invite.venue}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </EditableSlot>
 
         {targetDate && (
           <div className={styles.countdownWrap}>
