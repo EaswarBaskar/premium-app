@@ -383,7 +383,7 @@
   position: absolute;
   top: 18px;
   right: 18px;
-  z-index: 3;
+  z-index: 5;
   background: rgba(18, 14, 12, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -402,6 +402,52 @@
   background: rgba(30, 25, 20, 0.88);
   color: #fdfaf3;
   border-color: rgba(139, 111, 71, 0.55);
+}
+
+/* Live Layout Thumbnail Viewport inside Showcase Card */
+.cardLiveViewport {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cardLiveCaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 36px 18px 14px;
+  background: linear-gradient(
+    to top,
+    rgba(16, 13, 10, 0.92) 0%,
+    rgba(16, 13, 10, 0.65) 55%,
+    transparent 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cardLiveName {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fcf7ec;
+  letter-spacing: 0.2px;
+}
+
+.cardLiveLayoutTag {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(243, 212, 137, 0.92);
 }
 
 /* Card Content Hierarchy */

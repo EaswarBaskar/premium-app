@@ -5,11 +5,49 @@ import Link from "next/link";
 import { motion, useMotionValue, useSpring, type PanInfo } from "framer-motion";
 import { ArrowLeft, ArrowRight, ExternalLink, Sparkles } from "lucide-react";
 import styles from "./LuxuryTemplateShowcase.module.css";
+import WizardLivePreview from "@/components/WizardLivePreview";
+import type { Invite } from "@/app/invite/[slug]/InviteClient";
 import {
   MARKETPLACE_PRESETS,
   type MarketplaceCategory,
   type TemplatePreset,
 } from "@/lib/templatePresets";
+
+/** Parse `"14 · 02 · 2027"` style display dates into `"2027-02-14"` ISO strings. */
+function parseSampleDateToIso(sampleDate: string): string {
+  const parts = sampleDate.split("·").map((s) => s.trim());
+  if (parts.length === 3 && parts[2].length === 4) {
+    return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+  }
+  return "2027-02-14";
+}
+
+function buildSampleInvite(tmpl: TemplatePreset): Invite {
+  const isoDate = parseSampleDateToIso(tmpl.sampleDate);
+  return {
+    id: `showcase-${tmpl.id}`,
+    slug: "demo",
+    eventType: "Wedding",
+    firstName: tmpl.sampleFirstName,
+    secondName: tmpl.sampleSecondName,
+    date: isoDate,
+    time: tmpl.defaultEvents[0]?.time || "19:00",
+    venue: tmpl.sampleVenue,
+    address: tmpl.sampleVenue,
+    maps: "https://maps.google.com",
+    message: tmpl.defaultMessage,
+    template: tmpl.name,
+    layoutType: tmpl.defaultLayout,
+    coverPhotoUrl: "",
+    galleryUrls: [],
+    events: tmpl.defaultEvents.map((ev) => ({
+      name: ev.name,
+      date: isoDate,
+      time: ev.time,
+      venue: tmpl.sampleVenue,
+    })),
+  };
+}
 
 export interface LuxuryTemplateShowcaseProps {
   onSelectTemplate?: (templateName: string, preset?: TemplatePreset) => void;
@@ -195,42 +233,56 @@ function FannedCard({
         {/* Specular Gold Foil Reflection */}
         <div className={styles.foilSheen} aria-hidden="true" />
 
-        {/* Inner Foil Stamped Border & Corner Flourishes */}
-        <div className={styles.innerBorder} aria-hidden="true">
-          <span className={`${styles.cornerFlourish} ${styles.tl}`}>{tmpl.crestIcon}</span>
-          <span className={`${styles.cornerFlourish} ${styles.tr}`}>{tmpl.crestIcon}</span>
-          <span className={`${styles.cornerFlourish} ${styles.bl}`}>{tmpl.crestIcon}</span>
-          <span className={`${styles.cornerFlourish} ${styles.br}`}>{tmpl.crestIcon}</span>
-        </div>
-
         {/* Top Luxury Badge */}
         <div className={styles.topBadge}>{tmpl.badge}</div>
 
-        {/* Card Centerpiece Content */}
-        <div className={styles.cardContent}>
-          <div className={styles.cardCrest}>
-            <div className={styles.crestIcon} aria-hidden="true">
-              {tmpl.crestIcon}
+        {tmpl.defaultLayout !== "classic" && isVisible ? (
+          <>
+            <div className={styles.cardLiveViewport}>
+              <WizardLivePreview invite={buildSampleInvite(tmpl)} mode="card" />
             </div>
-            <span className={styles.cardKicker}>{tmpl.kicker}</span>
-            <p className={styles.cardEyebrow}>{tmpl.eyebrow}</p>
-          </div>
-
-          <div className={styles.cardNamesBox}>
-            <h3 className={styles.cardNames}>
-              {tmpl.sampleFirstName} <i className={styles.cardAmpersand}>&amp;</i> {tmpl.sampleSecondName}
-            </h3>
-            <p className={styles.cardTagline}>“{tmpl.tagline}”</p>
-          </div>
-
-          <div className={styles.cardFooterDetails}>
-            <div className={styles.cardDivider} aria-hidden="true">
-              <span /> {tmpl.crestIcon} <span />
+            <div className={styles.cardLiveCaption}>
+              <span className={styles.cardLiveName}>{tmpl.name}</span>
+              <span className={styles.cardLiveLayoutTag}>{tmpl.subtitle}</span>
             </div>
-            <strong className={styles.cardDate}>{tmpl.sampleDate}</strong>
-            <span className={styles.cardVenue}>{tmpl.sampleVenue}</span>
-          </div>
-        </div>
+          </>
+        ) : (
+          <>
+            {/* Inner Foil Stamped Border & Corner Flourishes */}
+            <div className={styles.innerBorder} aria-hidden="true">
+              <span className={`${styles.cornerFlourish} ${styles.tl}`}>{tmpl.crestIcon}</span>
+              <span className={`${styles.cornerFlourish} ${styles.tr}`}>{tmpl.crestIcon}</span>
+              <span className={`${styles.cornerFlourish} ${styles.bl}`}>{tmpl.crestIcon}</span>
+              <span className={`${styles.cornerFlourish} ${styles.br}`}>{tmpl.crestIcon}</span>
+            </div>
+
+            {/* Card Centerpiece Content */}
+            <div className={styles.cardContent}>
+              <div className={styles.cardCrest}>
+                <div className={styles.crestIcon} aria-hidden="true">
+                  {tmpl.crestIcon}
+                </div>
+                <span className={styles.cardKicker}>{tmpl.kicker}</span>
+                <p className={styles.cardEyebrow}>{tmpl.eyebrow}</p>
+              </div>
+
+              <div className={styles.cardNamesBox}>
+                <h3 className={styles.cardNames}>
+                  {tmpl.sampleFirstName} <i className={styles.cardAmpersand}>&amp;</i> {tmpl.sampleSecondName}
+                </h3>
+                <p className={styles.cardTagline}>“{tmpl.tagline}”</p>
+              </div>
+
+              <div className={styles.cardFooterDetails}>
+                <div className={styles.cardDivider} aria-hidden="true">
+                  <span /> {tmpl.crestIcon} <span />
+                </div>
+                <strong className={styles.cardDate}>{tmpl.sampleDate}</strong>
+                <span className={styles.cardVenue}>{tmpl.sampleVenue}</span>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Hover Overlay with Live Actions (Active Card) */}
         {isCenter && (
