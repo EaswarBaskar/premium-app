@@ -40,6 +40,9 @@ import BrandLogo from "@/components/BrandLogo";
 import LuxuryTemplateShowcase from "@/components/LuxuryTemplateShowcase";
 import HeartLoader from "@/components/HeartLoader";
 import WizardLivePreview from "@/components/WizardLivePreview";
+import EditableSlot from "@/components/editor/EditableSlot";
+import InlineEditableText from "@/components/editor/InlineEditableText";
+import type { TemplateEditorProps } from "@/components/editor/types";
 import PhotoFrameAdjuster, { getFrameShapeForLayout } from "@/components/PhotoFrameAdjuster";
 import { compressImageForUpload } from "@/lib/compress-image";
 import {
@@ -210,9 +213,11 @@ const templateDescriptions: Record<string, string> = {
 function InvitationMock({
   form,
   compact = false,
+  editor,
 }: {
   form: FormData;
   compact?: boolean;
+  editor?: TemplateEditorProps;
 }) {
   const resolvedTheme = resolveThemeKey(form.template || "Elegant Gold");
   const normalizedTheme = resolvedTheme.toLowerCase();
@@ -233,9 +238,11 @@ function InvitationMock({
       minimaljoy: "✦",
     } as Record<string, string>)[normalizedTheme] || "✦";
 
-  const hasFirstName = Boolean(form.firstName.trim());
-  const hasSecondName = Boolean(form.secondName.trim());
+  const displayValues = editor?.values ?? form;
+  const hasFirstName = Boolean(displayValues.firstName.trim());
+  const hasSecondName = Boolean(displayValues.secondName.trim());
   const hasNames = hasFirstName || hasSecondName;
+  const isEditingNames = editor?.activeField === "names";
 
   return (
     <div className={`${styles.invitationMock} ${compact ? styles.compact : ""}`} data-theme={normalizedTheme}>
@@ -244,27 +251,119 @@ function InvitationMock({
       <div className={styles.mockOrnament} aria-hidden="true">{ornament}</div>
       <p className={styles.mockEyebrow}>You&apos;re invited</p>
       <p className={styles.mockTogether}>Together with their families</p>
-      <h3 style={{ opacity: hasNames ? 1 : 0.65 }}>
-        {form.eventType === "Birthday" ? (
-          form.firstName.trim() || "Celebrant's Name"
-        ) : (
-          <>
-            {form.firstName.trim() || "First Name"} <i>&amp;</i> {form.secondName.trim() || "Partner Name"}
-          </>
-        )}
-      </h3>
+      <EditableSlot field="names" label="Names" editor={editor}>
+        <h3 style={{ opacity: hasNames || isEditingNames ? 1 : 0.65 }}>
+          {isEditingNames ? (
+            displayValues.eventType === "Birthday" ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  flexWrap: "wrap",
+                  alignItems: "baseline",
+                  justifyContent: "center",
+                  gap: "8px",
+                }}
+              >
+                <InlineEditableText
+                  value={editor.values.firstName}
+                  placeholder="Celebrant's Name"
+                  onChange={(val) => editor.onUpdateField("firstName", val)}
+                  autoFocus
+                  style={{ width: "auto", minWidth: "140px", textAlign: "center" }}
+                />
+                <InlineEditableText
+                  value={editor.values.age ?? ""}
+                  placeholder="Age (opt.)"
+                  onChange={(val) => editor.onUpdateField("age", val)}
+                  style={{ width: "88px", fontSize: "0.45em", textAlign: "center" }}
+                />
+              </span>
+            ) : (
+              <span
+                style={{
+                  display: "inline-flex",
+                  flexWrap: "wrap",
+                  alignItems: "baseline",
+                  justifyContent: "center",
+                  gap: "6px",
+                }}
+              >
+                <InlineEditableText
+                  value={editor.values.firstName}
+                  placeholder="First Name"
+                  onChange={(val) => editor.onUpdateField("firstName", val)}
+                  autoFocus
+                  style={{ width: "auto", minWidth: "96px", maxWidth: "140px", textAlign: "center" }}
+                />
+                <i>&amp;</i>
+                <InlineEditableText
+                  value={editor.values.secondName}
+                  placeholder="Partner Name"
+                  onChange={(val) => editor.onUpdateField("secondName", val)}
+                  style={{ width: "auto", minWidth: "96px", maxWidth: "140px", textAlign: "center" }}
+                />
+              </span>
+            )
+          ) : displayValues.eventType === "Birthday" ? (
+            <>
+              {displayValues.firstName.trim() || "Celebrant's Name"}
+              {editor && displayValues.age?.trim() ? `, ${displayValues.age.trim()}` : ""}
+            </>
+          ) : (
+            <>
+              {displayValues.firstName.trim() || "First Name"} <i>&amp;</i>{" "}
+              {displayValues.secondName.trim() || "Partner Name"}
+            </>
+          )}
+        </h3>
+      </EditableSlot>
       <p className={styles.mockCopy}>
-        {form.eventType === "Wedding"
+        {displayValues.eventType === "Wedding"
           ? "joyfully invite you to celebrate their wedding"
-          : `invite you to celebrate their ${form.eventType.toLowerCase()}`}
+          : `invite you to celebrate their ${displayValues.eventType.toLowerCase()}`}
       </p>
       <div className={styles.mockDivider} aria-hidden="true">
         <span>{ornament}</span>
       </div>
-      <strong style={{ opacity: form.date ? 1 : 0.65 }}>{prettyDate(form.date)}</strong>
-      <span style={{ opacity: form.venue || form.time ? 1 : 0.65 }}>
-        {timeLabel(form.time)} · {form.venue.trim() || "Venue / Destination"}
-      </span>
+      <EditableSlot field="datetime" label="Date & Time" editor={editor}>
+        <strong
+          style={{
+            opacity: displayValues.date ? 1 : 0.65,
+            ...(editor
+              ? {
+                  fontFamily: "var(--mock-font)",
+                  fontSize: "17px",
+                  fontWeight: 500,
+                  color: "var(--mock-color)",
+                  display: "block",
+                }
+              : {}),
+          }}
+        >
+          {prettyDate(displayValues.date)}
+        </strong>
+      </EditableSlot>
+      <EditableSlot
+        field="venue"
+        label="Venue"
+        editor={editor}
+        style={editor ? { marginTop: "8px" } : undefined}
+      >
+        <span
+          style={{
+            opacity: displayValues.venue || displayValues.time ? 1 : 0.65,
+            ...(editor
+              ? {
+                  fontSize: "9px",
+                  color: "var(--mock-muted)",
+                  display: "block",
+                }
+              : {}),
+          }}
+        >
+          {timeLabel(displayValues.time)} · {displayValues.venue.trim() || "Venue / Destination"}
+        </span>
+      </EditableSlot>
       {!compact && (
         <div className={styles.mockActions} style={{ pointerEvents: "none" }}>
           <button type="button">Get directions</button>

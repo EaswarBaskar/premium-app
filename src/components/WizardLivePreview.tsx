@@ -3,6 +3,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import type { Invite } from "@/app/invite/[slug]/InviteClient";
+import type { TemplateEditorProps } from "@/components/editor/types";
 
 const CinematicMicrositeLayout = dynamic(
   () => import("@/components/layouts/CinematicMicrositeLayout"),
@@ -81,15 +82,20 @@ function timeLabel(time: string) {
 export interface WizardLivePreviewProps {
   invite: Invite;
   onOpenFullPreview?: () => void;
+  /** `"wizard"` renders the scrollable editor frame; `"card"` renders a non-interactive thumbnail fill; `"canvas"` renders full-width inline editor flow. */
+  mode?: "wizard" | "card" | "canvas";
+  editor?: TemplateEditorProps;
 }
 
 /**
- * Renders a scaled, scrollable live preview of the selected non-classic
- * invitation architecture inside the wizard's preview column.
+ * Renders a scaled live preview of the selected non-classic
+ * invitation architecture inside the wizard's preview column, showcase card, or full-canvas editor.
  */
 export default function WizardLivePreview({
   invite,
   onOpenFullPreview,
+  mode = "wizard",
+  editor,
 }: WizardLivePreviewProps) {
   const activeLayout = (invite.layoutType || "classic").toLowerCase().replace(/[^a-z0-9]/g, "");
   const displayName =
@@ -110,6 +116,76 @@ export default function WizardLivePreview({
     targetDate,
   };
 
+  const isCard = mode === "card";
+  const extraEditorProp = editor ? ({ editor } as Record<string, unknown>) : {};
+
+  const layoutNode =
+    activeLayout === "cinematic" ? (
+      <CinematicMicrositeLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "cartoon" ? (
+      <CartoonCaricatureLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "royalscroll" ? (
+      <RoyalScrollLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "watercolor" ? (
+      <WatercolorRomanceLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "kinetic" ? (
+      <KineticEditorialLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "glassmorphic" ? (
+      <AuroraGlassLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "polaroid" ? (
+      <ScrapbookPolaroidLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "botanical3d" ? (
+      <FloatingBotanicalsLayout {...sharedProps} {...extraEditorProp} />
+    ) : activeLayout === "neonoir" ? (
+      <MidnightAfterpartyLayout {...sharedProps} {...extraEditorProp} />
+    ) : (
+      <MagazineEditorialLayout {...sharedProps} {...extraEditorProp} />
+    );
+
+  if (mode === "canvas") {
+    return (
+      <div
+        aria-label="Live invitation canvas editor"
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          zoom: 1,
+          position: "relative",
+        }}
+      >
+        {layoutNode}
+      </div>
+    );
+  }
+
+  if (isCard) {
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          width: "100%",
+          height: "100%",
+          overflow: "hidden",
+          position: "relative",
+          pointerEvents: "none",
+          userSelect: "none",
+          background: "#faf7f0",
+        }}
+      >
+        <div
+          style={{
+            transform: "scale(0.38)",
+            transformOrigin: "top left",
+            width: "263.16%",
+            minHeight: "263.16%",
+          }}
+        >
+          {layoutNode}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-lenis-prevent="true"
@@ -129,29 +205,7 @@ export default function WizardLivePreview({
         overscrollBehavior: "contain",
       }}
     >
-      <div style={{ zoom: 0.72, width: "100%" }}>
-        {activeLayout === "cinematic" ? (
-          <CinematicMicrositeLayout {...sharedProps} />
-        ) : activeLayout === "cartoon" ? (
-          <CartoonCaricatureLayout {...sharedProps} />
-        ) : activeLayout === "royalscroll" ? (
-          <RoyalScrollLayout {...sharedProps} />
-        ) : activeLayout === "watercolor" ? (
-          <WatercolorRomanceLayout {...sharedProps} />
-        ) : activeLayout === "kinetic" ? (
-          <KineticEditorialLayout {...sharedProps} />
-        ) : activeLayout === "glassmorphic" ? (
-          <AuroraGlassLayout {...sharedProps} />
-        ) : activeLayout === "polaroid" ? (
-          <ScrapbookPolaroidLayout {...sharedProps} />
-        ) : activeLayout === "botanical3d" ? (
-          <FloatingBotanicalsLayout {...sharedProps} />
-        ) : activeLayout === "neonoir" ? (
-          <MidnightAfterpartyLayout {...sharedProps} />
-        ) : (
-          <MagazineEditorialLayout {...sharedProps} />
-        )}
-      </div>
+      <div style={{ zoom: 0.72, width: "100%" }}>{layoutNode}</div>
     </div>
   );
 }
