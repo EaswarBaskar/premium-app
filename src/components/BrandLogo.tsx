@@ -19,10 +19,10 @@ export default function BrandLogo({
 }: BrandLogoProps) {
   return (
     <div className={`${styles.brandWrapper} ${styles[variant] || ""} ${className}`}>
-      <Link href={href} className={styles.logoLink} aria-label="TRAXVA Homepage">
+      <Link href={href} className={styles.logoLink} aria-label="Inviterax Homepage">
         <Image
-          src="/images/traxva-logo.png"
-          alt="TRAXVA"
+          src="/images/inviterax-logo.svg"
+          alt="Inviterax"
           width={180}
           height={52}
           priority
@@ -34,7 +34,7 @@ export default function BrandLogo({
       {showProductBy && (
         <div className={styles.byLockup}>
           <span className={styles.byDivider} aria-hidden="true" />
-          <span className={styles.byText}>A Product by</span>
+          <span className={styles.byText}>{variant === "footer" ? "by" : "A Product by"}</span>
           <a
             href="https://eantrax.com"
             target="_blank"

@@ -16,6 +16,7 @@ import HeartLoader from "@/components/HeartLoader";
 const styles = { ...baseStyles, ...extraStyles };
 
 type Guest = {
+  id?: string;
   name: string;
   guests: number;
   status: "Confirmed" | "Maybe" | "Declined" | "Pending";
@@ -84,7 +85,8 @@ export default function Dashboard() {
   const [quickPhone, setQuickPhone] = useState("");
   const [queueIndex, setQueueIndex] = useState(0);
   const [serverSending, setServerSending] = useState(false);
-  const [serverResult, setServerResult] = useState<{ count: number; provider: string } | null>(null);
+  const [serverResult, setServerResult] = useState<{ sent: number; simulated: number; failed: number; provider: string } | null>(null);
+  const [manualGuestsReadySlug, setManualGuestsReadySlug] = useState<string | null>(null);
   const [showEditContact, setShowEditContact] = useState(false);
   const [hostContactInput, setHostContactInput] = useState("");
   const [showEditDetails, setShowEditDetails] = useState(false);
@@ -297,7 +299,7 @@ export default function Dashboard() {
       }
       const data = await response.json() as HostInvitation | null;
       if (data && data.slug) {
-        setInvitation(data);
+        setManualGuestsReadySlug(null);
         try {
           window.localStorage.setItem("invite7-active-invitation-slug", data.slug);
         } catch {}
@@ -319,13 +321,20 @@ export default function Dashboard() {
           }]);
         }
 
-        // Load local manual guests saved for this celebration
-        let localGuests: Guest[] = [];
-        try {
-          const saved = window.localStorage.getItem(`invite7-guests-${data.slug}`);
-          if (saved) localGuests = JSON.parse(saved) as Guest[];
-        } catch {}
-        setGuests(localGuests);
+        // Load manually managed guests from the server. Legacy browser data is
+        // migrated once when the server list is empty.
+        const manualResponse = await fetch(`/api/invitations/${encodeURIComponent(data.slug)}/guests`);
+        if (!manualResponse.ok) throw new Error("Could not load your saved guest list.");
+        let manualGuests = await manualResponse.json() as Guest[];
+        if (manualGuests.length === 0) {
+          try {
+            const saved = window.localStorage.getItem(`invite7-guests-${data.slug}`);
+            if (saved) manualGuests = JSON.parse(saved) as Guest[];
+          } catch {}
+        }
+        setInvitation(data);
+        setGuests(manualGuests);
+        setManualGuestsReadySlug(data.slug);
 
         // Fetch verified RSVPs for THIS specific invitation
         const rsvpRes = await fetch(`/api/rsvps?slug=${encodeURIComponent(data.slug)}`);
@@ -376,15 +385,28 @@ export default function Dashboard() {
     loadDashboardData(true);
   }
 
-  // 3. Persist manual guest additions keyed by invitation slug
+  // 3. Persist manual guest additions on the server so the list follows the host.
   useEffect(() => {
-    if (invitation?.slug) {
-      const manualOnly = guests.filter((g) => !g.phone.startsWith("rsvp:"));
-      try {
-        window.localStorage.setItem(`invite7-guests-${invitation.slug}`, JSON.stringify(manualOnly));
-      } catch {}
-    }
-  }, [guests, invitation?.slug]);
+    const slug = invitation?.slug;
+    if (!slug || manualGuestsReadySlug !== slug) return;
+    const manualOnly = guests.filter((guest) => !guest.phone.startsWith("rsvp:"));
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/invitations/${encodeURIComponent(slug)}/guests`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guests: manualOnly }),
+      }).then((response) => {
+        if (!response.ok) throw new Error("Could not save your guest list.");
+        window.localStorage.removeItem(`invite7-guests-${slug}`);
+      }).catch(() => {
+        try {
+          window.localStorage.setItem(`invite7-guests-${slug}`, JSON.stringify(manualOnly));
+        } catch {}
+        setFeedback("Guest list changes could not sync. They are saved on this device for now.");
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [guests, invitation?.slug, manualGuestsReadySlug]);
 
   // Derived calculations
   const totalSeats = guests.reduce((sum, guest) => sum + guest.guests, 0);
@@ -474,8 +496,13 @@ function formatWaNumber(phone: string) {
       });
       const data = await response.json();
       if (response.ok) {
-        setServerResult({ count: data.successfulCount || activeList.length, provider: data.provider });
-        setFeedback(`Broadcast sent to ${data.successfulCount} guests via ${data.provider}!`);
+        setServerResult({
+          sent: Number(data.sentCount) || 0,
+          simulated: Number(data.simulatedCount) || 0,
+          failed: Number(data.failedCount) || 0,
+          provider: data.provider,
+        });
+        setFeedback(`Broadcast complete: ${data.sentCount || 0} sent, ${data.simulatedCount || 0} simulated, ${data.failedCount || 0} failed.`);
       } else {
         alert(data.error || "Failed to trigger broadcast.");
       }
@@ -838,7 +865,7 @@ function formatWaNumber(phone: string) {
             const expiresBeforeEvent = countdownDays !== null && daysRemaining < countdownDays;
             const expiryDateLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(invitation.expiresAt));
             const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
-            const waText = `Hi TRAXVA team! I have a question about my invitation "${hostTitle}" (slug: ${activeSlug}, event date: ${invitation.date}).`;
+            const waText = `Hi Inviterax team! I have a question about my invitation "${hostTitle}" (slug: ${activeSlug}, event date: ${invitation.date}).`;
             const needsAttention = isExpired || expiresBeforeEvent || daysRemaining <= 3;
 
             return (
@@ -1472,7 +1499,7 @@ function formatWaNumber(phone: string) {
                 </button>
                 {serverResult && (
                   <p className={styles.serverSuccessTag}>
-                    <CheckCheck size={13} /> Delivered to {serverResult.count} guests via {serverResult.provider}!
+                    <CheckCheck size={13} /> {serverResult.sent} sent · {serverResult.simulated} simulated · {serverResult.failed} failed via {serverResult.provider}.
                   </p>
                 )}
               </div>

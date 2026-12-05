@@ -6,7 +6,7 @@ import { sanitizeSlug, sanitizeText } from "@/lib/sanitize";
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`rsvp:${ip}`, {
+  const rateLimit = await checkRateLimit(`rsvp:${ip}`, {
     windowMs: 10 * 60 * 1000, // 10 minutes
     max: 8,                   // Max 8 RSVPs per 10 mins
   });

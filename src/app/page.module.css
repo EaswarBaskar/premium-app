@@ -1128,6 +1128,14 @@
   color: #746d62;
   font-size: 12px;
 }
+.footerBottom a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footerBottom a:hover {
+  text-decoration: underline;
+}
 @media (max-width: 800px) {
   .footerGrid {
     grid-template-columns: 1fr 1fr;

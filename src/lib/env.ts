@@ -51,10 +51,14 @@ export function getEnvironmentHealth(): EnvHealth {
 
   const hasValidUrl = Boolean(url && /^https?:\/\//i.test(url));
   const hasPubKey = Boolean(pubKey && pubKey.length > 10);
+  const hasServerKey = Boolean(
+    (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) &&
+    !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)?.startsWith("sb_publi")
+  );
   const adminPasscode = process.env.ADMIN_PASSCODE?.trim();
 
   return {
-    supabaseConfigured: Boolean(hasValidUrl && hasPubKey),
+    supabaseConfigured: Boolean(hasValidUrl && hasPubKey && hasServerKey),
     supabaseUrlValid: Boolean(hasValidUrl),
     adminPasscodeConfigured: Boolean(adminPasscode && adminPasscode.length >= 8),
     googleOAuthConfigured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),

@@ -336,19 +336,21 @@ export default function InviteClient({
       setIsSubmittingRsvp(false);
     }
   }
-  function addToCalendar() { const eventsIcs = events.map((event, index) => { const start = new Date(`${event.date}T${event.time || "19:00"}`); const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); return ["BEGIN:VEVENT", `UID:invite7-${slug}-${index}@invite7.in`, `DTSTAMP:${calendarValue(new Date())}`, `DTSTART:${calendarValue(start)}`, `DTEND:${calendarValue(end)}`, `SUMMARY:${icsText(`${displayName} · ${event.name}`)}`, `LOCATION:${icsText(`${event.venue}, ${event.address || ""}`)}`, `DESCRIPTION:${icsText(invite.message)}`, "END:VEVENT"].join("\r\n"); }).join("\r\n"); const calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TRAXVA//Invitation//EN", eventsIcs, "END:VCALENDAR"].join("\r\n"); const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `${invite.firstName}-events.ics`; link.click(); URL.revokeObjectURL(url); }
+  function addToCalendar() { const eventsIcs = events.map((event, index) => { const start = new Date(`${event.date}T${event.time || "19:00"}`); const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); return ["BEGIN:VEVENT", `UID:invite7-${slug}-${index}@invite7.in`, `DTSTAMP:${calendarValue(new Date())}`, `DTSTART:${calendarValue(start)}`, `DTEND:${calendarValue(end)}`, `SUMMARY:${icsText(`${displayName} · ${event.name}`)}`, `LOCATION:${icsText(`${event.venue}, ${event.address || ""}`)}`, `DESCRIPTION:${icsText(invite.message)}`, "END:VEVENT"].join("\r\n"); }).join("\r\n"); const calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Inviterax//Invitation//EN", eventsIcs, "END:VCALENDAR"].join("\r\n"); const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `${invite.firstName}-events.ics`; link.click(); URL.revokeObjectURL(url); }
   if (expired) {
     const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
-    const reactivateMsg = `Hi TRAXVA team! My invitation "${displayName}" (slug: ${slug}, event date: ${invite.date}) has expired. Can you tell me about reactivation?`;
+    const reactivateMsg = `Hi Inviterax team! My invitation "${displayName}" (slug: ${slug}, event date: ${invite.date}) has expired. Can you tell me about reactivation?`;
     return (
       <main className={styles.expired}>
         <div className={styles.expiredCard}>
-          <div className={styles.kicker}>TRAXVA</div>
+          <div className={styles.kicker}>Inviterax</div>
           <h1>This invitation<br /><em>has expired.</em></h1>
           <p>The invitation link is no longer active.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "center" }}>
             <a
-              href={`https://wa.me/${supportWa}?text=${encodeURIComponent(reactivateMsg)}`}
+              href={supportWa
+                ? `https://wa.me/${supportWa}?text=${encodeURIComponent(reactivateMsg)}`
+                : `mailto:support@traxva.in?subject=${encodeURIComponent("Invitation reactivation")}&body=${encodeURIComponent(reactivateMsg)}`}
               target="_blank"
               rel="noreferrer"
               style={{ background: "#a7553f" }}
@@ -432,12 +434,12 @@ export default function InviteClient({
           style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "none", border: 0, color: "inherit", cursor: "pointer", padding: 0, font: "inherit" }}
         >
           <ChevronLeft size={15} />
-          <Image src="/images/traxva-logo.png" alt="TRAXVA" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
+          <Image src="/images/inviterax-logo.svg" alt="Inviterax" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
         </button>
       ) : (
         <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "6px", textDecoration: "none", color: "inherit" }}>
           <ChevronLeft size={15} />
-          <Image src="/images/traxva-logo.png" alt="TRAXVA" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
+          <Image src="/images/inviterax-logo.svg" alt="Inviterax" width={78} height={22} style={{ objectFit: "contain", height: "18px", width: "auto" }} />
         </Link>
       )}
       <span><Sparkles size={13} /> {guestName ? `Dear ${guestName}` : "A moment worth sharing"}</span>
@@ -633,7 +635,7 @@ export default function InviteClient({
       />
     ) : (
       <>
-        <section className={styles.modernInvite} ref={cardRef}><div className={styles.modernStory} style={invite.coverPhotoUrl ? { backgroundImage: `linear-gradient(#263b33dd,#263b33dd),url(${invite.coverPhotoUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><div className={styles.storyBadge}><Sparkles size={14} /> {copy.save}</div><p className={styles.kicker}>{copy.invited}</p><p className={styles.together}>{copy.together}</p><h1>{displayName}</h1><p className={styles.inviteCopy}>{invite.eventType === "Birthday" ? `invite you to celebrate ${invite.age ? `their ${invite.age}th birthday` : "their birthday"}` : `joyfully invite you to celebrate their ${invite.eventType.toLowerCase()}`}</p><div className={styles.storyLine}><span /> {invite.date.split("-").reverse().join(" · ")} <span /></div><p className={styles.message}>{invite.message}</p><div className={styles.storyFooter}><span>A TRAXVA EXPERIENCE</span><span>01 / 01</span></div></div>
+        <section className={styles.modernInvite} ref={cardRef}><div className={styles.modernStory} style={invite.coverPhotoUrl ? { backgroundImage: `linear-gradient(#263b33dd,#263b33dd),url(${invite.coverPhotoUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><div className={styles.storyBadge}><Sparkles size={14} /> {copy.save}</div><p className={styles.kicker}>{copy.invited}</p><p className={styles.together}>{copy.together}</p><h1>{displayName}</h1><p className={styles.inviteCopy}>{invite.eventType === "Birthday" ? `invite you to celebrate ${invite.age ? `their ${invite.age}th birthday` : "their birthday"}` : `joyfully invite you to celebrate their ${invite.eventType.toLowerCase()}`}</p><div className={styles.storyLine}><span /> {invite.date.split("-").reverse().join(" · ")} <span /></div><p className={styles.message}>{invite.message}</p><div className={styles.storyFooter}><span>THE INVITERAX EXPERIENCE</span><span>01 / 01</span></div></div>
       <div className={styles.modernInfo}>
         <div className={styles.infoTop}>
           <span className={styles.live}>
@@ -883,7 +885,7 @@ export default function InviteClient({
     )}
     <div className={styles.inviteFooter}>
       <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
-        <Image src="/images/traxva-logo.png" alt="TRAXVA" width={85} height={25} style={{ objectFit: "contain", height: "19px", width: "auto" }} />
+        <Image src="/images/inviterax-logo.svg" alt="Inviterax" width={85} height={25} style={{ objectFit: "contain", height: "19px", width: "auto" }} />
         <span style={{ color: "#d5cec3" }}>|</span>
         <span style={{ fontSize: "10px", color: "#8c8275", letterSpacing: "0.5px", textTransform: "uppercase" }}>A Product by</span>
         <a href="https://eantrax.com" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center" }}>
@@ -1044,7 +1046,7 @@ export default function InviteClient({
           </div>
           <p className={styles.exportMessage}>{invite.message}</p>
           <div className={styles.exportFooter}>
-            <span>A TRAXVA EXPERIENCE</span>
+            <span>THE INVITERAX EXPERIENCE</span>
             <span>01 / 01</span>
           </div>
         </div>
@@ -1090,7 +1092,7 @@ export default function InviteClient({
 
           <div className={styles.exportBottomRow}>
             <span>✦ ❖ ✦</span>
-            <small>traxva.in · A Product by Eantrax</small>
+            <small>Inviterax · by Eantrax</small>
           </div>
         </div>
       </div>

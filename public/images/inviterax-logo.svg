@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="150" viewBox="0 0 760 150" role="img" aria-labelledby="title">
+  <title id="title">Inviterax</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dfbd79"/>
+      <stop offset="1" stop-color="#a7553f"/>
+    </linearGradient>
+  </defs>
+  <text x="8" y="108" font-family="Georgia, 'Times New Roman', serif" font-size="102" font-weight="600" letter-spacing="-5" fill="#381e2b">Invite<tspan fill="url(#gold)">rax</tspan></text>
+</svg>

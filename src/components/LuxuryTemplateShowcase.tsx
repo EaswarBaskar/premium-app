@@ -329,7 +329,7 @@ export default function LuxuryTemplateShowcase({
         <div>
           <div className={styles.kicker}>
             <Sparkles size={13} aria-hidden="true" />
-            <span>THE TRAXVA COUTURE COLLECTION</span>
+            <span>THE INVITERAX COUTURE COLLECTION</span>
           </div>
           <h2>
             Exquisite stationery,<br />

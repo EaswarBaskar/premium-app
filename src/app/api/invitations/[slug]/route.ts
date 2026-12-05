@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const place = extractPlaceFromHeaders(request.headers);
 
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`invite-get:${ip}`, { windowMs: 60 * 1000, max: 120 });
+  const rateLimit = await checkRateLimit(`invite-get:${ip}`, { windowMs: 60 * 1000, max: 120 });
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "Too many requests. Please slow down." },
@@ -66,7 +66,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`invite-patch:${ip}`, { windowMs: 10 * 60 * 1000, max: 30 });
+  const rateLimit = await checkRateLimit(`invite-patch:${ip}`, { windowMs: 10 * 60 * 1000, max: 30 });
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "Too many update requests. Please wait a few minutes." },
@@ -377,7 +377,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     if (error) {
       console.error("Supabase invitation update failed:", error.message);
       return NextResponse.json(
-        { error: `Failed to update invitation in database: ${error.message}` },
+        { error: "Failed to save invitation changes. Please try again." },
         { status: 500, headers: rateLimit.headers }
       );
     }

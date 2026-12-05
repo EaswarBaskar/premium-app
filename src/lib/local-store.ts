@@ -15,6 +15,18 @@ export type LocalRsvp = {
   created_at: string;
 };
 
+export type LocalManualGuest = {
+  id: string;
+  name: string;
+  phone: string;
+  group: string;
+  guests: number;
+  meal: string;
+  status: "Confirmed" | "Maybe" | "Declined" | "Pending";
+  checkedIn: boolean;
+  event?: string;
+};
+
 export type ExtendedInvitationRecord = InvitationRecord & {
   views?: number;
   viewsByPlace?: Record<string, number>;
@@ -26,6 +38,7 @@ export type ExtendedInvitationRecord = InvitationRecord & {
 type LocalDb = {
   invitations: Record<string, ExtendedInvitationRecord>;
   rsvps: LocalRsvp[];
+  manualGuests?: Record<string, LocalManualGuest[]>;
   adSettings?: AdPlanSettings;
 };
 
@@ -117,6 +130,19 @@ export const localStore = {
     return db.rsvps;
   },
 
+  getManualGuests(slug: string): LocalManualGuest[] {
+    const db = loadDb();
+    return db.manualGuests?.[slug.toLowerCase()] || [];
+  },
+
+  replaceManualGuests(slug: string, guests: LocalManualGuest[]): LocalManualGuest[] {
+    const db = loadDb();
+    db.manualGuests ??= {};
+    db.manualGuests[slug.toLowerCase()] = guests;
+    saveDb(db);
+    return guests;
+  },
+
   updateRsvpCheckIn(id: string, checkedIn: boolean): boolean {
     const db = loadDb();
     const target = db.rsvps.find((r) => r.id === id);
@@ -149,6 +175,7 @@ export const localStore = {
     if (inv) {
       const invId = inv.id;
       delete db.invitations[key];
+      if (db.manualGuests) delete db.manualGuests[key];
       // remove associated rsvps matching either slug key or invitation ID
       db.rsvps = db.rsvps.filter((r) => r.invitation_id !== key && r.invitation_id !== invId);
       saveDb(db);

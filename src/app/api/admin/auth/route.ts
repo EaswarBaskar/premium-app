@@ -11,7 +11,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`admin-auth-post:${ip}`, {
+  const rateLimit = await checkRateLimit(`admin-auth-post:${ip}`, {
     windowMs: 15 * 60 * 1000, // 15 minute window
     max: 5,                   // Max 5 attempts
   });

@@ -9,7 +9,7 @@ import { sanitizeSlug } from "@/lib/sanitize";
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`invitations-mine:${ip}`, { windowMs: 60 * 1000, max: 60 });
+  const rateLimit = await checkRateLimit(`invitations-mine:${ip}`, { windowMs: 60 * 1000, max: 60 });
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "Too many requests. Please slow down." },

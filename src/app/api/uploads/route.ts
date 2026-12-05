@@ -13,7 +13,7 @@ import {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`uploads:${ip}`, {
+  const rateLimit = await checkRateLimit(`uploads:${ip}`, {
     windowMs: 10 * 60 * 1000, // 10 minutes
     max: 25,                  // Max 25 media uploads
   });
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
       { headers: rateLimit.headers }
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to store media asset.";
-    return NextResponse.json({ error: message }, { status: 502, headers: rateLimit.headers });
+    console.error("Media upload failed:", err instanceof Error ? err.message : "Unknown storage error");
+    return NextResponse.json({ error: "Media upload failed. Please try again." }, { status: 502, headers: rateLimit.headers });
   }
 }

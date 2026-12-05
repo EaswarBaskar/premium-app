@@ -6,7 +6,20 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const rawNext = url.searchParams.get("next") || "/dashboard";
-  const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
+  let safeNext = "/dashboard";
+  try {
+    const destination = new URL(rawNext, url.origin);
+    if (
+      destination.origin === url.origin &&
+      rawNext.startsWith("/") &&
+      !rawNext.startsWith("//") &&
+      !rawNext.includes("\\")
+    ) {
+      safeNext = `${destination.pathname}${destination.search}${destination.hash}`;
+    }
+  } catch {
+    // Keep the safe in-app default when the requested destination is malformed.
+  }
 
   if (!code) return NextResponse.redirect(new URL("/login?error=google-auth", url.origin));
   const cookieStore = await cookies();

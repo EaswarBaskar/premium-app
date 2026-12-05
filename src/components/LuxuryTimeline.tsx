@@ -71,7 +71,7 @@ export default function LuxuryTimeline({
     const icsContent = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//TRAXVA//CelebrationEvent//EN",
+      "PRODID:-//Inviterax//CelebrationEvent//EN",
       "BEGIN:VEVENT",
       `UID:ceremony-${Date.now()}@invite7.in`,
       `DTSTAMP:${calendarValue(new Date())}`,

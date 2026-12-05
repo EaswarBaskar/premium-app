@@ -9,7 +9,7 @@ import { sanitizeSlug } from "@/lib/sanitize";
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`rsvps-get:${ip}`, { windowMs: 60 * 1000, max: 60 });
+  const rateLimit = await checkRateLimit(`rsvps-get:${ip}`, { windowMs: 60 * 1000, max: 60 });
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "Too many requests. Please slow down." },
@@ -166,7 +166,7 @@ async function verifyRsvpOwnership(request: Request, rsvpId: string) {
 
 export async function PATCH(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`rsvps-patch:${ip}`, { windowMs: 60 * 1000, max: 60 });
+  const rateLimit = await checkRateLimit(`rsvps-patch:${ip}`, { windowMs: 60 * 1000, max: 60 });
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: rateLimit.headers });
   }
@@ -197,7 +197,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`rsvps-delete:${ip}`, { windowMs: 60 * 1000, max: 30 });
+  const rateLimit = await checkRateLimit(`rsvps-delete:${ip}`, { windowMs: 60 * 1000, max: 30 });
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: rateLimit.headers });
   }

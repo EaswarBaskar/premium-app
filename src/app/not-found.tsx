@@ -31,8 +31,8 @@ export default function NotFound() {
       >
         <div style={{ display: "inline-flex", marginBottom: "20px" }}>
           <Image
-            src="/images/traxva-logo.png"
-            alt="TRAXVA"
+            src="/images/inviterax-logo.svg"
+            alt="Inviterax"
             width={100}
             height={28}
             style={{ objectFit: "contain", height: "24px", width: "auto" }}

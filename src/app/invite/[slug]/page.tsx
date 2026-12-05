@@ -124,7 +124,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const { slug } = await params;
   const sp = searchParams ? await searchParams : {};
   const invite = await getInvite(slug, sp?.theme);
-  if (!invite) return { title: "Invitation not found · TRAXVA" };
+  if (!invite) return { title: "Invitation not found · Inviterax" };
   const name = invite.eventType === "Birthday" || !invite.secondName ? invite.firstName : `${invite.firstName} & ${invite.secondName}`;
   const title = `${name} · ${invite.eventType} invitation`;
   const venuePart = invite.venue ? ` at ${invite.venue}` : "";

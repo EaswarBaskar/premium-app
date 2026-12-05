@@ -149,7 +149,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
                 letterSpacing: 2,
               }}
             >
-              View Schedule · Maps · RSVP on TRAXVA
+              View Schedule · Maps · RSVP on Inviterax
             </div>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
           <div style={{ fontSize: 22, marginTop: 14, color: palette.muted }}>{venue}</div>
         ) : null}
         <div style={{ fontSize: 18, marginTop: 32, color: palette.muted, letterSpacing: 2 }}>
-          TRAXVA · View Schedule, Maps & RSVP
+          Inviterax · View Schedule, Maps & RSVP
         </div>
       </div>
     ),

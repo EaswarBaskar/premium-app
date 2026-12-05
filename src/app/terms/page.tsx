@@ -3,8 +3,8 @@ import { ArrowLeft, FileText } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 
 export const metadata = {
-  title: "Terms of Service · TRAXVA",
-  description: "Terms and conditions for creating and hosting digital invitations on TRAXVA.",
+  title: "Terms of Service · Inviterax",
+  description: "Terms and conditions for creating and hosting digital invitations on Inviterax.",
 };
 
 export default function TermsPage() {
@@ -36,14 +36,14 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "24px" }}>
-            Welcome to TRAXVA. By accessing or publishing invitations on this platform, you agree to these Terms of Service.
+            Welcome to Inviterax. By accessing or publishing invitations on this platform, you agree to these Terms of Service.
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
             1. Service Description
           </h2>
           <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "24px" }}>
-            TRAXVA offers an online digital stationery and event management suite, including microsites, RSVP collection, and guest coordination tools.
+            Inviterax offers an online digital stationery and event management suite, including microsites, RSVP collection, and guest coordination tools.
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>
@@ -57,7 +57,7 @@ export default function TermsPage() {
             3. Digital Shagun &amp; Third-Party Services
           </h2>
           <p style={{ color: "#544f49", lineHeight: "1.7", marginBottom: "24px" }}>
-            TRAXVA provides UPI deep links for the convenience of guest gifting. All financial transactions occur directly between the guest and host via their respective bank UPI applications (GPay, PhonePe, Paytm, BHIM). TRAXVA is not a payment gateway and charges no transaction commissions.
+            Inviterax provides UPI deep links for the convenience of guest gifting. All financial transactions occur directly between the guest and host via their respective bank UPI applications (GPay, PhonePe, Paytm, BHIM). Inviterax is not a payment gateway and charges no transaction commissions.
           </p>
 
           <h2 style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontSize: "22px", marginTop: "32px", marginBottom: "12px" }}>

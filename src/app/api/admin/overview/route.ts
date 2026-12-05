@@ -238,7 +238,7 @@ function computeMetricsFromMemory(invitations: RawAdminInvitation[], rsvps: RawA
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`admin-overview-get:${ip}`, { windowMs: 60 * 1000, max: 60 });
+  const rateLimit = await checkRateLimit(`admin-overview-get:${ip}`, { windowMs: 60 * 1000, max: 60 });
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: rateLimit.headers });
   }
@@ -493,7 +493,7 @@ export async function GET(request: Request) {
 
 export async function DELETE(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`admin-delete:${ip}`, { windowMs: 10 * 60 * 1000, max: 20 });
+  const rateLimit = await checkRateLimit(`admin-delete:${ip}`, { windowMs: 10 * 60 * 1000, max: 20 });
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many delete requests." }, { status: 429, headers: rateLimit.headers });
   }
@@ -541,7 +541,7 @@ export async function DELETE(request: Request) {
 
 export async function PATCH(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`admin-patch:${ip}`, { windowMs: 10 * 60 * 1000, max: 30 });
+  const rateLimit = await checkRateLimit(`admin-patch:${ip}`, { windowMs: 10 * 60 * 1000, max: 30 });
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many modification requests." }, { status: 429, headers: rateLimit.headers });
   }

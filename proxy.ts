@@ -154,8 +154,17 @@ export async function proxy(request: NextRequest) {
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_ANON_KEY;
+  const serverKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !key) {
+  if (!url || !key || !serverKey || serverKey.startsWith("sb_publi")) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      (pathname.startsWith("/dashboard") || pathname.startsWith("/api/") || pathname.startsWith("/invite/"))
+    ) {
+      return applySecurityHeaders(
+        NextResponse.json({ error: "Service is not configured." }, { status: 503 })
+      );
+    }
     return applySecurityHeaders(response);
   }
 

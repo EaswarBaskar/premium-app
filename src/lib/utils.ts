@@ -69,7 +69,7 @@ export function addToCalendar(event?: DynamicCalendarEvent | string) {
   const icsLines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//TRAXVA//Digital Celebrations//EN",
+    "PRODID:-//Inviterax//Digital Celebrations//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

@@ -8,7 +8,12 @@ let client: any = null;
 export function getSupabaseAdmin(): any {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key || key.startsWith("sb_publi")) return null;
+  if (!url || !key || key.startsWith("sb_publi")) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Production database access is unavailable. Configure SUPABASE_URL and SUPABASE_SECRET_KEY.");
+    }
+    return null;
+  }
   client ??= createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
   return client;
 }

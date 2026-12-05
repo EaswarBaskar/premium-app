@@ -210,7 +210,7 @@ export default function ExportStudioModal({
                         <Sparkles size={11} color="#9f7431" /> Swipe Up for Wedding Portal
                       </div>
                       <div style={{ fontSize: "9px", color: "#aaa", letterSpacing: "1px" }}>
-                        TRAXVA LUXURY INVITATION
+                        Inviterax LUXURY INVITATION
                       </div>
                     </div>
                   </div>

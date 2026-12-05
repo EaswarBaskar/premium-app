@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`domain-resolve:${ip}`, {
+  const rateLimit = await checkRateLimit(`domain-resolve:${ip}`, {
     windowMs: 60 * 1000,
     max: 180,
   });

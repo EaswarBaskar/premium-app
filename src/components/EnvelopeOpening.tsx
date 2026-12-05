@@ -183,7 +183,7 @@ export default function EnvelopeOpening({
             <div className={styles.cardFooter}>
               <div className={styles.cardDate}>{prettyDate}</div>
               <div className={styles.cardVenue}>{invite.venue}</div>
-              <span className={styles.cardBrand}>TRAXVA · DIGITAL LUXURY</span>
+              <span className={styles.cardBrand}>Inviterax · DIGITAL LUXURY</span>
             </div>
           </div>
 

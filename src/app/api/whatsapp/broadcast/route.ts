@@ -19,7 +19,7 @@ export type BroadcastPayload = {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`whatsapp-broadcast:${ip}`, {
+  const rateLimit = await checkRateLimit(`whatsapp-broadcast:${ip}`, {
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 10,                  // Max 10 broadcast requests
   });
@@ -238,15 +238,19 @@ export async function POST(request: Request) {
     }
   }
 
-  const totalSuccess = results.filter((r) => r.status === "sent" || r.status === "simulated").length;
+  const sentCount = results.filter((r) => r.status === "sent").length;
+  const simulatedCount = results.filter((r) => r.status === "simulated").length;
+  const failedCount = results.filter((r) => r.status === "failed").length;
 
   return NextResponse.json(
     {
       success: true,
-      provider: metaToken ? "meta" : twilioSid ? "twilio" : "simulator (keys not configured)",
+      provider: metaToken && metaPhoneId ? "meta" : twilioSid && twilioAuth ? "twilio" : "simulator (keys not configured)",
       totalRecipients: recipients.length,
-      successfulCount: totalSuccess,
-      failedCount: recipients.length - totalSuccess,
+      successfulCount: sentCount,
+      sentCount,
+      simulatedCount,
+      failedCount,
       results,
     },
     { headers: rateLimit.headers }

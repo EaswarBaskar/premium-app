@@ -76,7 +76,7 @@ export default function MagazineEditorialLayout({
         <div className={styles.coverFooter}>
           <div className={styles.barcodeArea}>
             <span>||| | | |||| | ||| |||| |</span>
-            <span>{invite.slug || "TRAXVA-VIP"}</span>
+            <span>{invite.slug || "Inviterax-VIP"}</span>
           </div>
           <div>
             <strong>DATE:</strong> {dateLabel(invite.date)} ·{" "}

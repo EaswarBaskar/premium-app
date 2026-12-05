@@ -21,11 +21,11 @@ const adsenseClientId = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "").trim()
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "TRAXVA · Digital invitations, beautifully told",
-    template: "%s · TRAXVA",
+    default: "Inviterax · Your love story, beautifully invited.",
+    template: "%s · Inviterax",
   },
   description:
-    "Design and share bespoke digital invitations with interactive RSVP tracking, guest list management, and 3D celebration moments. A Product by Eantrax.",
+    "Design and share beautiful digital wedding invitations with RSVP tracking, guest list management and personal touches. By Eantrax.",
   keywords: [
     "digital wedding invitation",
     "online invitations India",
@@ -36,29 +36,29 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Eantrax", url: "https://eantrax.com" }],
   creator: "Eantrax",
-  publisher: "TRAXVA",
+  publisher: "Inviterax",
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: appUrl,
-    siteName: "TRAXVA",
-    title: "TRAXVA · Digital invitations, beautifully told",
+    siteName: "Inviterax",
+    title: "Inviterax · Your love story, beautifully invited.",
     description:
       "Craft bespoke digital invitations in minutes. Real-time RSVP tracking, WhatsApp sharing, digital Shagun, and interactive storyboards.",
     images: [
       {
-        url: "/images/traxva-logo.png",
+        url: "/images/inviterax-logo.svg",
         width: 1200,
         height: 630,
-        alt: "TRAXVA Luxury Digital Invitations",
+        alt: "Inviterax digital wedding invitations",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TRAXVA · Digital invitations, beautifully told",
+    title: "Inviterax · Your love story, beautifully invited.",
     description: "Create and share bespoke digital event and wedding invitations with real-time RSVPs.",
-    images: ["/images/traxva-logo.png"],
+    images: ["/images/inviterax-logo.svg"],
   },
   robots: {
     index: true,
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "TRAXVA",
+    title: "Inviterax",
   },
 };
 
@@ -84,9 +84,9 @@ const jsonLd = {
     {
       "@type": "Organization",
       "@id": `${appUrl}/#organization`,
-      name: "TRAXVA",
+      name: "Inviterax",
       url: appUrl,
-      logo: `${appUrl}/images/traxva-logo.png`,
+      logo: `${appUrl}/images/inviterax-logo.svg`,
       parentOrganization: {
         "@type": "Organization",
         name: "Eantrax",
@@ -96,7 +96,7 @@ const jsonLd = {
     {
       "@type": "WebApplication",
       "@id": `${appUrl}/#webapp`,
-      name: "TRAXVA Digital Invitations",
+      name: "Inviterax Digital Wedding Invitations",
       applicationCategory: "DesignApplication",
       operatingSystem: "All",
       url: appUrl,

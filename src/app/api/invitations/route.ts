@@ -43,7 +43,7 @@ type PostInvitationBody = {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`invitations-create:${ip}`, {
+  const rateLimit = await checkRateLimit(`invitations-create:${ip}`, {
     windowMs: 10 * 60 * 1000, // 10 minutes
     max: 15,                  // Max 15 creations
   });
@@ -224,6 +224,25 @@ export async function POST(request: Request) {
   }
   const ownerId = user?.id || null;
 
+  if (!isAdmin && ownerId) {
+    const { count, error: countError } = await supabase
+      .from("invitations")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", ownerId);
+    if (countError) {
+      return NextResponse.json(
+        { error: "Could not verify your invitation limit. Please try again." },
+        { status: 503, headers: rateLimit.headers }
+      );
+    }
+    if ((count || 0) >= 1) {
+      return NextResponse.json(
+        { error: "Starter includes one invitation. Contact support if you need help managing an existing invitation." },
+        { status: 409, headers: rateLimit.headers }
+      );
+    }
+  }
+
   const fullPayload: Record<string, unknown> = {
     owner_id: ownerId,
     slug,
@@ -289,7 +308,9 @@ export async function POST(request: Request) {
     ...fullPayload,
     owner_id: ownerId || "local-user",
   };
-  localStore.saveInvitation(localRecord as unknown as ExtendedInvitationRecord);
+  if (process.env.NODE_ENV !== "production") {
+    localStore.saveInvitation(localRecord as unknown as ExtendedInvitationRecord);
+  }
 
   return NextResponse.json({ id: data.id, slug: data.slug }, { headers: rateLimit.headers });
 }

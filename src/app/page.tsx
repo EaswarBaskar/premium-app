@@ -240,7 +240,7 @@ function InvitationMock({
   return (
     <div className={`${styles.invitationMock} ${compact ? styles.compact : ""}`} data-theme={normalizedTheme}>
       <div className={styles.mockGlow} />
-      <div className={styles.mockTopline}>TRAXVA · YOUR MOMENT, BEAUTIFULLY TOLD</div>
+      <div className={styles.mockTopline}>INVITERAX · YOUR MOMENT, BEAUTIFULLY TOLD</div>
       <div className={styles.mockOrnament} aria-hidden="true">{ornament}</div>
       <p className={styles.mockEyebrow}>You&apos;re invited</p>
       <p className={styles.mockTogether}>Together with their families</p>
@@ -868,7 +868,7 @@ export default function Home() {
         <ThreeCelebrationScene variant="hero" speed={1.1} />
         <div className={styles.heroCopy}>
           <div className={styles.kicker}>
-            <Sparkles size={14} className={styles.kickerSparkle} aria-hidden="true" /> DIGITAL INVITATIONS, ELEVATED
+            <Sparkles size={14} className={styles.kickerSparkle} aria-hidden="true" /> YOUR LOVE STORY, BEAUTIFULLY INVITED.
           </div>
           <h1>Your special day deserves <em>more</em> than a message.</h1>
           <p>
@@ -1069,7 +1069,7 @@ export default function Home() {
               <Sparkles size={28} />
               <div>
                 <h3>Smart Grouping</h3>
-                <p>TRAXVA automatically organizes guests into relevant groups like &quot;Delhi Friends&quot; or &quot;Work Colleagues&quot;.</p>
+                <p>Inviterax automatically organizes guests into relevant groups like &quot;Delhi Friends&quot; or &quot;Work Colleagues&quot;.</p>
               </div>
             </div>
             <div>
@@ -1087,14 +1087,14 @@ export default function Home() {
       <section className={styles.manageSection}>
         <div className={`${styles.manageIntro} ${styles.scrollReveal}`}>
           <h2>Instant Guest Management</h2>
-          <p>No more endless phone calls and manual reminders. Save countless hours and let TRAXVA do the manual work for you.</p>
+          <p>No more endless phone calls and manual reminders. Save countless hours and let Inviterax do the manual work for you.</p>
         </div>
         <div className={styles.manageLayout}>
           <div className={`${styles.phoneVisual} ${styles.scrollReveal} ${styles.delay1}`}>
             <div className={styles.phone}>
               <div className={styles.phoneNotch} />
               <div className={styles.phoneHeader}>
-                ✦ traxva <small>online</small>
+                ✦ INVITERAX <small>online</small>
               </div>
               <div className={styles.phoneMessage}>
                 You are invited!! <i />
@@ -1157,7 +1157,7 @@ export default function Home() {
             <div>
               <Bell size={28} />
               <div>
-                <h3>TRAXVA Host Reminders</h3>
+                <h3>Inviterax Host Reminders</h3>
                 <p>Real-time RSVP tracking and reminders for offline collections.</p>
               </div>
             </div>
@@ -1188,7 +1188,7 @@ export default function Home() {
       <section className={`${styles.testimonialsSection} ${styles.scrollReveal}`} aria-label="Couple Testimonials">
         <div className={styles.centerHeading}>
           <div className={styles.kicker}>
-            <Sparkles size={14} aria-hidden="true" /> CELEBRATED WITH TRAXVA
+            <Sparkles size={14} aria-hidden="true" /> CELEBRATED WITH INVITERAX
           </div>
           <h2>Love stories, <em>real voices.</em></h2>
           <p>Over 10,000 celebrations crafted with feeling across India and worldwide.</p>
@@ -1357,10 +1357,10 @@ export default function Home() {
         <div className={styles.footerGrid}>
           <div className={styles.footerBrandCol}>
             <BrandLogo href="#top" variant="footer" />
-            <p>For all the meaningful moments worth gathering for.</p>
+            <p>Your love story, beautifully invited.</p>
             <div className={styles.footerSocial}>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent("Hi TRAXVA team, I need help with my digital invitation.")}`}
+                href={`https://wa.me/?text=${encodeURIComponent("Hi Inviterax team, I need help with my digital invitation.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Connect via WhatsApp Support"
@@ -1443,7 +1443,9 @@ export default function Home() {
         </div>
 
         <div className={styles.footerBottom}>
-          <small>© 2026 TRAXVA · A Product by Eantrax · Made in India, with feeling.</small>
+          <small>
+            © 2026 Inviterax · by <a href="https://eantrax.com" target="_blank" rel="noopener noreferrer">Eantrax</a> · Made in India, with feeling.
+          </small>
           <span>Crafted for timeless celebrations.</span>
         </div>
       </footer>
@@ -1571,7 +1573,7 @@ export default function Home() {
                     className={styles.secondaryCta}
                     onClick={closeWizard}
                   >
-                    Back to TRAXVA
+                    Back to Inviterax
                   </button>
                 </div>
               </div>

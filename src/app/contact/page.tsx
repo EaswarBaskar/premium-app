@@ -3,15 +3,15 @@ import { ArrowLeft, Mail, MessageCircle, MapPin } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 
 export const metadata = {
-  title: "Contact Us · TRAXVA",
-  description: "Get in touch with the TRAXVA support team for invitation help, extensions, or billing.",
+  title: "Contact Us · Inviterax",
+  description: "Get in touch with the Inviterax support team for invitation help, extensions, or billing.",
 };
 
 export default function ContactPage() {
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@traxva.in";
   const supportWa = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
   const waHref = `https://wa.me/${supportWa}?text=${encodeURIComponent(
-    "Hi TRAXVA team, I need help with my digital invitation."
+    "Hi Inviterax team, I need help with my digital invitation."
   )}`;
 
   return (
@@ -56,15 +56,17 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div style={{ padding: "18px 20px", background: "#faf7f2", border: "1px solid #e5dfd5", borderRadius: "10px", display: "flex", alignItems: "center", gap: "14px" }}>
-              <MessageCircle size={20} color="#a7553f" />
-              <div>
-                <strong style={{ display: "block", fontSize: "14px", marginBottom: "2px" }}>WhatsApp Support</strong>
-                <a href={waHref} target="_blank" rel="noreferrer" style={{ color: "#a7553f", fontSize: "14px" }}>
-                  Chat with TRAXVA Support on WhatsApp
-                </a>
+            {supportWa && (
+              <div style={{ padding: "18px 20px", background: "#faf7f2", border: "1px solid #e5dfd5", borderRadius: "10px", display: "flex", alignItems: "center", gap: "14px" }}>
+                <MessageCircle size={20} color="#a7553f" />
+                <div>
+                  <strong style={{ display: "block", fontSize: "14px", marginBottom: "2px" }}>WhatsApp Support</strong>
+                  <a href={waHref} target="_blank" rel="noreferrer" style={{ color: "#a7553f", fontSize: "14px" }}>
+                    Chat with Inviterax Support on WhatsApp
+                  </a>
+                </div>
               </div>
-            </div>
+            )}
 
             <div style={{ padding: "18px 20px", background: "#faf7f2", border: "1px solid #e5dfd5", borderRadius: "10px", display: "flex", alignItems: "center", gap: "14px" }}>
               <MapPin size={20} color="#a7553f" />
